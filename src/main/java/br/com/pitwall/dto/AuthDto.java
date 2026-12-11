@@ -19,7 +19,7 @@ public final class AuthDto {
             @NotBlank(message = "Campo obrigatório") @Email(message = "E-mail inválido") String email,
             @NotBlank(message = "Informe a senha") String senha) {}
 
-    public record LoginResponse(String token, String tipo, long expiraEmMinutos, Usuario usuario) {}
+    public record LoginResponse(String token, String tipo, String expiraEm, long expiraEmMinutos, Usuario usuario) {}
 
     public static String normalizarEmail(String email) {
         return email.trim().toLowerCase();

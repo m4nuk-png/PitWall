@@ -40,7 +40,7 @@ public class AuthService {
         Usuario usuario = usuarios.findByEmail(normalizarEmail(dados.email()))
                 .filter(u -> senhas.matches(dados.senha(), u.getSenhaHash()))
                 .orElseThrow(() -> ApiException.naoAutenticado("E-mail ou senha incorretos"));
-        return new LoginResponse(jwt.gerarToken(usuario), "Bearer", jwt.getExpiracaoMinutos(), usuario);
+        return new LoginResponse(jwt.gerarToken(usuario), "Bearer", jwt.getExpiracaoMinutos() + "m", jwt.getExpiracaoMinutos(), usuario);
     }
 
     public Usuario buscar(Long id) {
