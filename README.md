@@ -90,7 +90,7 @@ api.http                      requisições prontas apontando para o deploy (bô
    ./mvnw spring-boot:run  # http://localhost:8080/docs
    ```
 
-   No IntelliJ: abra a pasta, espere o Maven importar e rode `PitWallApplication` (a pasta de trabalho deve ser a raiz do projeto, onde está o `.env`). Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
+   **No IntelliJ:** abra a pasta do projeto, espere o Maven importar e clique em ▶ na classe `PitWallApplication`. Não é preciso configurar variáveis na IDE: a classe [`ArquivoEnv`](src/main/java/br/com/pitwall/config/ArquivoEnv.java) encontra o `.env` na raiz do projeto ao iniciar (o console mostra `[PitWall] Configuração carregada de .../.env`). Se aparecer `Arquivo .env não encontrado`, rode `cp .env.example .env` na raiz. Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
 
 > Sem o banco do Docker Desktop? `docker compose up -d --build` sobe um PostgreSQL novo e a API já configurada (defina `JWT_SECRET` e `ADMIN_PASSWORD` no `.env`; a API fica em `http://localhost:8080`).
 
