@@ -1,10 +1,10 @@
 ### PitWall API · arquivo .http (VS Code REST Client ou JetBrains HTTP Client)
-### Troque @baseUrl para http://localhost:8080 para testar localmente.
-@baseUrl = https://pitwall-api.onrender.com
+### Suba a API localmente (./mvnw spring-boot:run) antes de enviar as requisições.
+@baseUrl = http://localhost:8080
 @adminEmail = admin@pitwall.dev
-@adminSenha = coloque-a-senha-do-admin
+@adminSenha = AdminLocal123
 
-### 0. Aquecimento (o plano gratuito do Render hiberna)
+### 0. API e banco no ar?
 GET {{baseUrl}}/health
 
 ### 1. Cadastro (cria perfil ENGENHEIRO)
