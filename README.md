@@ -69,21 +69,20 @@ api.http                     requisições prontas apontando para o deploy (bôn
 
    Os scripts 01, 02 e 03 também podem ser executados pelo DBeaver (Alt+X). O 04 e o 05 usam comandos do `psql` (`\set`, `\echo`), então rode-os pelo terminal como acima. Para usar senhas próprias nos usuários do banco, acrescente `-v senha_admin=... -v senha_analista=... -v senha_app=...` ao executar o 04.
 
-2. **Configurar o ambiente.** Copie `.env.example` para `.env` e preencha. A API conecta com o usuário de aplicação `pitwall_app` (criado no passo 1), nunca com o superusuário `postgres`:
+2. **Configurar o ambiente.** Na raiz do projeto, crie o `.env` a partir do exemplo:
 
-   ```env
-   DATABASE_URL=postgres://pitwall_app:SENHA_DO_APP@127.0.0.1:5433/projeto%20final
-   JWT_SECRET=<gere com: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
-   ADMIN_EMAIL=admin@pitwall.dev
-   ADMIN_PASSWORD=<sua senha de admin>
+   ```sh
+   cp .env.example .env
    ```
+
+   O exemplo já aponta para o Docker local (`127.0.0.1:5433`, banco `projeto final`) com o usuário de aplicação `pitwall_app`, criado no passo 1. A API nunca se conecta com o superusuário `postgres`. Se você rodou o `04_seguranca.sql` com `-v senha_app=...`, troque a senha na `DATABASE_URL`. Para um `JWT_SECRET` próprio, gere um com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. O `.env` não vai para o Git.
 
 3. **Subir a API.**
 
    ```sh
    npm install
+   npm test           # 21 testes de integração (precisa do .env e dos scripts 01 a 04 já executados)
    npm run dev        # http://localhost:3000/docs
-   npm test           # 21 testes de integração
    ```
 
    Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
