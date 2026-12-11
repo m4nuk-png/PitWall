@@ -1,0 +1,33 @@
+# Blueprint do Render: cria a API (plano free) e um PostgreSQL free.
+# No painel: New > Blueprint > selecione este repositório.
+# Depois preencha ADMIN_PASSWORD na aba Environment do serviço.
+services:
+  - type: web
+    name: pitwall-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run db:setup && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pitwall-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 2h
+      - key: ADMIN_EMAIL
+        value: admin@pitwall.dev
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: pitwall-db
+    plan: free
+    databaseName: pitwall

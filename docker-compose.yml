@@ -1,0 +1,34 @@
+# Sobe banco + API do zero (alternativa ao banco que você já tem no Docker Desktop).
+# Uso: docker compose up -d --build   ->  http://localhost:3000/docs
+# As senhas abaixo são APENAS para demonstração local.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pitwall
+      POSTGRES_USER: pitwall_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-senha_local_demo}
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pitwall_dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pitwall_owner -d pitwall"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://pitwall_owner:${POSTGRES_PASSWORD:-senha_local_demo}@db:5432/pitwall
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env (32+ caracteres)}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@pitwall.dev}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no .env}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pitwall_dados:
