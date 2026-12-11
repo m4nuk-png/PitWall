@@ -4,13 +4,12 @@ INSERT 0 10
 INSERT 0 5
 INSERT 0 5
 INSERT 0 5
-INSERT 0 32
-INSERT 0 160
-INSERT 0 1327
-UPDATE 22
+INSERT 0 20
+INSERT 0 100
+INSERT 0 877
+UPDATE 12
 UPDATE 1
-UPDATE 20
-UPDATE 6
+UPDATE 10
 COMMIT
     tabela     | count 
 ---------------+-------
@@ -19,8 +18,8 @@ COMMIT
  circuito      |     5
  composto_pneu |     5
  corrida       |     5
- participacao  |    32
- estoque_pneu  |   160
- volta         |  1327
+ participacao  |    20
+ estoque_pneu  |   100
+ volta         |   877
 (8 rows)
 
