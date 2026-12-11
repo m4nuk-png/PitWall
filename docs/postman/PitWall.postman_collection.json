@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000"
+      "value": "http://localhost:8080"
     },
     {
       "key": "adminEmail",
@@ -855,7 +855,7 @@
           }
         },
         {
-          "name": "Estoque de pneus de LIM (GP da Bélgica)",
+          "name": "Estoque de pneus de LIM (GP da Itália)",
           "event": [
             {
               "listen": "test",
@@ -876,14 +876,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/corridas/4/pneus?pilotoId=1",
+              "raw": "{{baseUrl}}/api/corridas/2/pneus?pilotoId=1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "corridas",
-                "4",
+                "2",
                 "pneus"
               ],
               "query": [
@@ -926,14 +926,14 @@
               "raw": "{\n  \"pilotoId\": 1,\n  \"volta\": 19,\n  \"compostoId\": 3\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/corridas/4/pit-stops",
+              "raw": "{{baseUrl}}/api/corridas/2/pit-stops",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "corridas",
-                "4",
+                "2",
                 "pit-stops"
               ]
             }
@@ -962,14 +962,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/corridas/4/voltas?pilotoId=1&pitStop=true",
+              "raw": "{{baseUrl}}/api/corridas/2/voltas?pilotoId=1&pitStop=true",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "corridas",
-                "4",
+                "2",
                 "voltas"
               ],
               "query": [

@@ -1,5 +1,5 @@
 ### PitWall API · arquivo .http (VS Code REST Client ou JetBrains HTTP Client)
-### Troque @baseUrl para http://localhost:3000 para testar localmente.
+### Troque @baseUrl para http://localhost:8080 para testar localmente.
 @baseUrl = https://pitwall-api.onrender.com
 @adminEmail = admin@pitwall.dev
 @adminSenha = coloque-a-senha-do-admin
@@ -68,19 +68,19 @@ Authorization: Bearer {{tokenEng}}
 GET {{baseUrl}}/api/corridas/1/analise
 Authorization: Bearer {{tokenEng}}
 
-### 13. Estoque de pneus de LIM no GP da Bélgica
-GET {{baseUrl}}/api/corridas/4/pneus?pilotoId=1
+### 13. Estoque de pneus de LIM no GP da Itália
+GET {{baseUrl}}/api/corridas/2/pneus?pilotoId=1
 Authorization: Bearer {{tokenEng}}
 
 ### 14. Pit stop sem pneu HARD disponível (409 + ROLLBACK)
-POST {{baseUrl}}/api/corridas/4/pit-stops
+POST {{baseUrl}}/api/corridas/2/pit-stops
 Authorization: Bearer {{tokenEng}}
 Content-Type: application/json
 
 { "pilotoId": 1, "volta": 19, "compostoId": 3 }
 
 ### 15. Pit stop válido (201): WHI coloca HARD na volta 15
-POST {{baseUrl}}/api/corridas/4/pit-stops
+POST {{baseUrl}}/api/corridas/2/pit-stops
 Authorization: Bearer {{tokenEng}}
 Content-Type: application/json
 
