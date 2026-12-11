@@ -5,7 +5,7 @@
 
 ![Demonstração da API](docs/demo-api.gif)
 
-O PitWall é o "muro dos boxes" digital de uma equipe de Fórmula 1. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera uma **análise de performance** com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
+O PitWall é o "muro dos boxes" digital de uma equipe de Fórmula 1. O escopo é enxuto para facilitar a explicação: **2 corridas analisadas (GP de São Paulo e GP da Itália), 5 equipes e 2 pilotos por equipe**. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera uma **análise de performance** com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
 
 O mesmo repositório atende a três entregas da disciplina:
 
@@ -13,7 +13,7 @@ O mesmo repositório atende a três entregas da disciplina:
 | --- | --- |
 | **BD · Semana 15**: MER, modelo lógico, 3FN, PK/FK | [Seção 1](#1-banco-de-dados--semana-15-modelagem-e-normalização) · [`docs/`](docs) · [`database/01_ddl.sql`](database/01_ddl.sql) |
 | **BD · Semana 16**: DDL, DML, índices, segurança e transações | [Seção 2](#2-banco-de-dados--semana-16-implementação-física) · [`database/`](database) |
-| **APIs · Semana 8**: API REST final, testes, evidências e deploy | [Seção 3](#3-api-rest--semana-8-projeto-final) · [`src/`](src) · [`docs/evidencias/`](docs/evidencias) |
+| **APIs · Semana 8**: API REST final, testes, evidências e deploy | [Seção 3](#3-api-rest--semana-8-projeto-final) · [`src/main/java`](src/main/java/br/com/pitwall) · [`docs/evidencias/`](docs/evidencias) |
 | Roteiro dos pitches (3 e 10 minutos) | [`docs/ROTEIRO_APRESENTACAO.md`](docs/ROTEIRO_APRESENTACAO.md) |
 
 ## Stack
@@ -21,37 +21,43 @@ O mesmo repositório atende a três entregas da disciplina:
 | Camada | Tecnologia |
 | --- | --- |
 | Banco | PostgreSQL 16 (Docker) |
-| API | Node.js 22 + Express 5 |
-| Validação | Zod (mensagens em português) |
-| Autenticação | JWT (`jsonwebtoken`) + senhas com `bcryptjs` |
-| Documentação | OpenAPI 3 + Swagger UI em `/docs` |
-| Testes | `node:test` + Supertest (21 testes) e coleção Postman/Newman (41 asserções) |
-| Deploy | Render (blueprint em [`render.yaml`](render.yaml)) |
+| API | Java 21 + Spring Boot 3.5 (Web, Data JPA, Validation, Security) |
+| Autenticação | JWT (jjwt) + senhas com BCrypt |
+| Documentação | springdoc-openapi: Swagger UI em `/docs` |
+| Testes | JUnit 5 + MockMvc (12 testes de integração) e coleção Postman/Newman (41 asserções) |
+| Deploy | Render com Docker (blueprint em [`render.yaml`](render.yaml)) |
 
 ## Estrutura
 
+Cada classe Java tem uma responsabilidade só, para ficar fácil de achar na apresentação:
+
 ```
-database/
-  01_ddl.sql                 tabelas, PK, FK, UNIQUE, CHECK e a view vw_volta
-  02_dml.sql                 dados de teste (5+ registros por tabela principal, 1.327 voltas)
-  03_indices.sql             índices para as consultas frequentes
-  04_seguranca.sql           usuários admin / analista / app e demonstração do erro de permissão
-  05_transacoes.sql          pit stop com COMMIT e falha com ROLLBACK
-  99_testes_integridade.sql  violações de FK, PK, UNIQUE e CHECK (bônus da Semana 15)
-  testes/medir_indices.sql   EXPLAIN ANALYZE antes e depois dos índices
-src/
-  app.js, server.js          montagem do Express e inicialização
-  config/                    variáveis de ambiente e idioma da validação
-  db/pool.js                 pool de conexões e helper de transação
-  middlewares/               autenticação JWT, perfis, validação e tratamento global de erros
-  modules/crud/              gerador de CRUD com paginação, ordenação e filtros
-  modules/cadastros.js       equipes, pilotos, circuitos e corridas
-  modules/corridas/          grid, telemetria, pneus, pit stop e análise de performance
-  modules/auth/              cadastro, login e /me
-  docs/openapi.yaml          especificação do Swagger
-tests/api.test.js            testes de integração contra o PostgreSQL
-docs/                        MER, modelo lógico, DBML, coleção Postman e evidências
-api.http                     requisições prontas apontando para o deploy (bônus)
+database/                     scripts SQL numerados (01 DDL, 02 DML, 03 índices, 04 segurança, 05 transações)
+src/main/java/br/com/pitwall/
+  PitWallApplication.java     ponto de entrada (main)
+  model/                      ENTIDADES (uma classe por tabela)
+    Equipe, Piloto, Circuito, Corrida, Usuario  +  Entidade (interface com o id)
+  repository/                 REPOSITÓRIOS Spring Data (acesso ao banco)
+    EquipeRepository, PilotoRepository, CircuitoRepository, CorridaRepository, UsuarioRepository
+  controller/                 CONTROLLERS (as rotas HTTP)
+    CrudController            base com buscar / criar / atualizar / excluir + paginação
+    EquipeController, PilotoController, CircuitoController, CorridaController  (herdam o CRUD)
+    AuthController            cadastro, login e /me
+    EngenhariaController      grid, voltas, pneus, pit stop e análise
+    HealthController          /health
+  service/                    SERVIÇOS (regras de negócio)
+    AuthService               cadastro, login e ADMIN inicial
+    EngenhariaService         grid, telemetria e estoque de pneus
+    PitStopService            operação transacional (@Transactional: COMMIT ou ROLLBACK)
+    AnaliseService            melhor volta, volta ideal, consistência e degradação
+  security/                   JwtService (gera/valida token) e JwtFilter (lê o cabeçalho Authorization)
+  exception/                  ApiException, ErroResponse e GlobalExceptionHandler (erros padronizados)
+  dto/                        records de entrada e saída (AuthDto, EngenhariaDto, Pagina)
+  config/                     SecurityConfig (perfis), OpenApiConfig (Swagger), InicializacaoBanco
+src/main/resources/application.yml   configuração (lê o .env)
+src/test/java/.../PitWallApiTest.java testes de integração
+docs/                         MER, modelo lógico, DBML, coleção Postman, evidências e roteiro do pitch
+api.http                      requisições prontas apontando para o deploy (bônus)
 ```
 
 ## Como rodar localmente
@@ -75,19 +81,18 @@ api.http                     requisições prontas apontando para o deploy (bôn
    cp .env.example .env
    ```
 
-   O exemplo já aponta para o Docker local (`127.0.0.1:5433`, banco `projeto final`) com o usuário de aplicação `pitwall_app`, criado no passo 1. A API nunca se conecta com o superusuário `postgres`. Se você rodou o `04_seguranca.sql` com `-v senha_app=...`, troque a senha na `DATABASE_URL`. Para um `JWT_SECRET` próprio, gere um com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. O `.env` não vai para o Git.
+   O exemplo já aponta para o Docker local (`127.0.0.1:5433`, banco `projeto final`) com o usuário de aplicação `pitwall_app`, criado no passo 1. A API nunca se conecta com o superusuário `postgres`. Se você rodou o `04_seguranca.sql` com `-v senha_app=...`, troque `DB_PASSWORD`. O Spring Boot lê o `.env` sozinho, e ele não vai para o Git.
 
-3. **Subir a API.**
+3. **Subir a API** (Java 21; o Maven vem junto pelo `mvnw`):
 
    ```sh
-   npm install
-   npm test           # 21 testes de integração (precisa do .env e dos scripts 01 a 04 já executados)
-   npm run dev        # http://localhost:3000/docs
+   ./mvnw test             # 12 testes de integração (precisa do .env e dos scripts 01 a 04)
+   ./mvnw spring-boot:run  # http://localhost:8080/docs
    ```
 
-   Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
+   No IntelliJ: abra a pasta, espere o Maven importar e rode `PitWallApplication` (a pasta de trabalho deve ser a raiz do projeto, onde está o `.env`). Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
 
-> Sem o banco do Docker Desktop? `docker compose up -d --build` sobe um PostgreSQL novo e a API já configurada (defina `JWT_SECRET` e `ADMIN_PASSWORD` no `.env`).
+> Sem o banco do Docker Desktop? `docker compose up -d --build` sobe um PostgreSQL novo e a API já configurada (defina `JWT_SECRET` e `ADMIN_PASSWORD` no `.env`; a API fica em `http://localhost:8080`).
 
 ---
 
@@ -197,7 +202,7 @@ A PK identifica cada registro de forma única e impede duplicados (por exemplo, 
 | # | Script | O que faz | Saída |
 | --- | --- | --- | --- |
 | 1 | [`01_ddl.sql`](database/01_ddl.sql) | 9 tabelas + view, com PK, FK, `NOT NULL`, `UNIQUE` e `CHECK` | — |
-| 2 | [`02_dml.sql`](database/02_dml.sql) | 5 equipes, 10 pilotos, 5 circuitos, 5 compostos, 5 corridas, 32 participações, 160 estoques e 1.327 voltas | [saída](docs/evidencias/bd/02_dml.saida.txt) |
+| 2 | [`02_dml.sql`](database/02_dml.sql) | 5 equipes com 2 pilotos cada, 5 circuitos, 5 compostos e 5 corridas no calendário. **Só 2 corridas têm dados**: GP de São Paulo (finalizada, 71 voltas) e GP da Itália (em andamento, até a volta 20). São 20 participações, 100 estoques e 877 voltas | [saída](docs/evidencias/bd/02_dml.saida.txt) |
 | 3 | [`03_indices.sql`](database/03_indices.sql) | índices simples e compostos | [EXPLAIN](docs/evidencias/bd/medir_indices.saida.txt) |
 | 4 | [`04_seguranca.sql`](database/04_seguranca.sql) | usuários `pitwall_admin`, `pitwall_analista` e `pitwall_app` | [saída](docs/evidencias/bd/04_seguranca.saida.txt) |
 | 5 | [`05_transacoes.sql`](database/05_transacoes.sql) | pit stop com `COMMIT` e falha com `ROLLBACK` | [saída](docs/evidencias/bd/05_transacoes.saida.txt) |
@@ -214,14 +219,14 @@ A telemetria do `02_dml.sql` segue um modelo simples de engenharia de pista: tem
 | `idx_piloto_equipe` | simples | filtro `?equipeId=` e JOINs piloto → equipe |
 | `uq_usuario_email` | único (automático) | busca por e-mail no login |
 
-O script [`testes/medir_indices.sql`](database/testes/medir_indices.sql) gera 192 mil voltas sintéticas dentro de uma transação, mede com `EXPLAIN ANALYZE` antes e depois e desfaz tudo no final:
+O script [`testes/medir_indices.sql`](database/testes/medir_indices.sql) gera 120 mil voltas sintéticas dentro de uma transação, mede com `EXPLAIN ANALYZE` antes e depois e desfaz tudo no final:
 
 | Consulta | Antes | Depois | Plano |
 | --- | ---: | ---: | --- |
-| Voltas com pneu WET | 9,40 ms | 0,24 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_composto` |
-| Ritmo de um piloto com SOFT | 18,39 ms | 3,19 ms | `Parallel Seq Scan` → `Bitmap Index Scan on idx_volta_piloto_composto` |
+| Voltas com pneu WET | 7,46 ms | 0,20 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_composto` |
+| Ritmo de um piloto com SOFT | 8,19 ms | 2,06 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_piloto_composto` |
 
-Os dois índices ocuparam cerca de 1,3 MB cada nessa carga. Tempos de uma execução local.
+Os dois índices ocuparam cerca de 850 kB cada nessa carga. Tempos de uma execução local.
 
 ### 2.3 Usuários e permissões
 
@@ -246,7 +251,7 @@ ERROR:  permission denied for table volta
 Um pit stop precisa **dar baixa em um jogo de pneus** e **marcar a volta como parada**. As duas alterações acontecem juntas ou nenhuma acontece. O `CHECK (jogos_disponiveis >= 0)` funciona como o "saldo insuficiente" do exemplo bancário.
 
 ```text
-=== Estado inicial do estoque de HARD (corrida 4) ===
+=== Estado inicial do estoque de HARD (corrida 2, GP da Itália) ===
  COS | 2
  LIM | 0
 >>> Cenário 1 confirmado (COMMIT).                    -- COS para e coloca HARD
@@ -259,12 +264,12 @@ ERROR:  new row for relation "estoque_pneu" violates check constraint "ck_estoqu
  LIM | volta 19 | pit_stop = f    -- a marcação da volta também foi desfeita
 ```
 
-A API faz a mesma operação em `POST /api/corridas/{id}/pit-stops`, usando `BEGIN`, `SELECT ... FOR UPDATE` (para dois engenheiros não usarem o mesmo jogo ao mesmo tempo), `COMMIT` e `ROLLBACK`.
+A API faz a mesma operação em `POST /api/corridas/{id}/pit-stops`, na classe [`PitStopService`](src/main/java/br/com/pitwall/service/PitStopService.java): o método tem `@Transactional` (o Spring abre a transação, faz `COMMIT` no fim e `ROLLBACK` em qualquer exceção) e usa `SELECT ... FOR UPDATE` para dois engenheiros não usarem o mesmo jogo ao mesmo tempo.
 
 ### 2.5 Reflexão
 
 **Qual é o impacto de criar índices em excesso?**
-Índices aceleram a leitura, mas cada um é uma estrutura extra que o banco precisa manter. Toda inserção de volta atualiza todos os índices da tabela `volta`, então cada índice a mais deixa a gravação da telemetria mais lenta e ocupa disco e memória (na medição, `uq_volta_numero` chegou a 13 MB). Índices que nenhuma consulta usa só trazem custo, e o otimizador ainda perde tempo avaliando-os. Por isso cada índice do PitWall corresponde a uma consulta real da API.
+Índices aceleram a leitura, mas cada um é uma estrutura extra que o banco precisa manter. Toda inserção de volta atualiza todos os índices da tabela `volta`, então cada índice a mais deixa a gravação da telemetria mais lenta e ocupa disco e memória (na medição, `uq_volta_numero` chegou a 8 MB). Índices que nenhuma consulta usa só trazem custo, e o otimizador ainda perde tempo avaliando-os. Por isso cada índice do PitWall corresponde a uma consulta real da API.
 
 **Por que o princípio do menor privilégio é fundamental?**
 Porque limita o estrago de um erro ou de um ataque. O analista só lê: mesmo que rode um `DELETE` por engano, o banco recusa. A API usa `pitwall_app`, que não pode criar nem apagar tabelas; se alguém conseguir explorar uma falha na aplicação, não ganha os poderes do superusuário `postgres`. É o mesmo raciocínio de não dar a um estagiário a permissão de apagar a tabela de clientes.
@@ -296,7 +301,7 @@ Porque limita o estrago de um erro ou de um ataque. O analista só lê: mesmo qu
 
 ### 3.2 Tratamento global de erros
 
-Todas as falhas passam por um único middleware ([`errorHandler.js`](src/middlewares/errorHandler.js)) e saem no mesmo formato. Erros do PostgreSQL são traduzidos: duplicado → 409, FK inexistente → 400, exclusão com vínculos → 409, `CHECK` → 400.
+Todas as falhas passam por uma única classe ([`GlobalExceptionHandler`](src/main/java/br/com/pitwall/exception/GlobalExceptionHandler.java), com `@RestControllerAdvice`) e saem no mesmo formato. Os erros 401 e 403 da camada de segurança usam o mesmo formato ([`SecurityConfig`](src/main/java/br/com/pitwall/config/SecurityConfig.java)). Erros do PostgreSQL são traduzidos: duplicado → 409, FK inexistente → 400, exclusão com vínculos → 409, `CHECK` → 400.
 
 ```json
 {
@@ -310,17 +315,18 @@ Todas as falhas passam por um único middleware ([`errorHandler.js`](src/middlew
 
 ### 3.3 Segurança
 
-- Nenhuma credencial no código: tudo vem de variáveis de ambiente ([`.env.example`](.env.example)); o `.env` está no `.gitignore`.
+- Nenhuma credencial no código: o [`application.yml`](src/main/resources/application.yml) só tem `${VARIAVEIS}`, preenchidas pelo `.env` (local) ou pelo painel da nuvem. O `.env` está no `.gitignore`.
 - A API recusa iniciar sem `JWT_SECRET` de pelo menos 32 caracteres.
-- Senhas com bcrypt; o login responde a mesma mensagem para e-mail inexistente e senha errada.
+- Senhas com BCrypt; o login responde a mesma mensagem para e-mail inexistente e senha errada; o hash nunca sai na resposta (`@JsonIgnore`).
+- Perfis com `@PreAuthorize` em cada rota: leitura para qualquer usuário logado, escrita nos cadastros só para ADMIN, telemetria e pit stop para ADMIN ou ENGENHEIRO.
 - O cadastro público só cria ENGENHEIRO. O ADMIN é criado pelas variáveis `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
-- Todas as consultas SQL são parametrizadas (`$1`, `$2`...), o que evita SQL injection.
+- Todas as consultas SQL são parametrizadas (`?`), o que evita SQL injection.
 
 ### 3.4 Testes
 
 | Tipo | Arquivo | Resultado |
 | --- | --- | --- |
-| Integração (`npm test`) | [`tests/api.test.js`](tests/api.test.js) | 21 de 21 passando · [saída](docs/evidencias/api/testes-automatizados.txt) |
+| Integração (`./mvnw test`) | [`PitWallApiTest.java`](src/test/java/br/com/pitwall/PitWallApiTest.java) | 12 de 12 passando · [saída](docs/evidencias/api/testes-automatizados.txt) |
 | Coleção Postman | [`docs/postman/PitWall.postman_collection.json`](docs/postman/PitWall.postman_collection.json) | 24 requisições, 41 asserções · [execução no Newman](docs/evidencias/api/newman-execucao.txt) |
 | Ambiente do deploy | [`docs/postman/PitWall-Render.postman_environment.json`](docs/postman/PitWall-Render.postman_environment.json) | URL base do Render |
 | Arquivo `.http` (bônus) | [`api.http`](api.http) | URL base já aponta para o deploy |
@@ -347,9 +353,9 @@ Para rodar a coleção: importe a coleção e o ambiente no Postman, preencha `a
 
 ### 3.6 Deploy no Render
 
-1. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório. O [`render.yaml`](render.yaml) cria a API e um PostgreSQL gratuito.
+1. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório. O [`render.yaml`](render.yaml) cria a API (a partir do [`Dockerfile`](Dockerfile)) e um PostgreSQL gratuito.
 2. Na aba **Environment** do serviço `pitwall-api`, preencha `ADMIN_PASSWORD`. O `JWT_SECRET` é gerado pelo próprio Render.
-3. No primeiro start, `npm run db:setup` executa os scripts 01, 02 e 03 no banco vazio e a API cria o ADMIN.
+3. No primeiro start, com `DB_SETUP=true`, a classe `InicializacaoBanco` executa os scripts 01, 02 e 03 no banco vazio e cria o ADMIN. O build Java leva alguns minutos.
 4. Acesse `https://<seu-servico>.onrender.com/docs`. Se a URL for diferente de `pitwall-api.onrender.com`, atualize o topo deste README, o [`api.http`](api.http) e o ambiente do Postman.
 
 O plano gratuito hiberna após alguns minutos sem uso. Antes da apresentação, abra `/health` para "acordar" a API e o banco.
@@ -360,13 +366,17 @@ O plano gratuito hiberna após alguns minutos sem uso. Antes da apresentação, 
 Cliente (Swagger, Postman, .http)
         │  HTTPS + JWT
         ▼
-Express ── helmet, cors, JSON
-  ├─ autenticar (JWT) ─ autorizar (ADMIN / ENGENHEIRO) ─ validar (Zod)
-  ├─ rotas: auth · cadastros (CRUD genérico) · engenharia (corridas)
-  └─ errorHandler global (formato único de erro)
-        │  pg Pool, SQL parametrizado, transações BEGIN/COMMIT/ROLLBACK
+JwtFilter ──► SecurityConfig (401 sem token) ──► @PreAuthorize (403 perfil errado)
         ▼
-PostgreSQL (usuário pitwall_app) ── tabelas 3FN, view vw_volta, índices
+Controller  (rotas, @Valid nos dados de entrada -> 400)
+        ▼
+Service     (regras de negócio, @Transactional no pit stop)
+        ▼
+Repository  (Spring Data JPA nos cadastros, JdbcTemplate nas consultas de engenharia)
+        ▼
+PostgreSQL  (usuário pitwall_app; tabelas 3FN, view vw_volta, índices)
+
+GlobalExceptionHandler transforma qualquer exceção no JSON de erro padronizado (400, 401, 403, 404, 409).
 ```
 
 ### 3.8 Reflexão

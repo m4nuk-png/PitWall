@@ -16,10 +16,10 @@ Cinco minutos antes, abra `https://<deploy>/health` para acordar a API e o banco
 
 | Tempo | O que mostrar |
 | --- | --- |
-| 0:00 a 1:00 | Contexto: muro dos boxes de F1. README com link do deploy e GIF. |
-| 1:00 a 2:30 | Arquitetura (README 3.7): Express, middlewares de JWT/perfil/validação, CRUD genérico, handler global de erros, PostgreSQL com usuário `pitwall_app`. |
+| 0:00 a 1:00 | Contexto: muro dos boxes de F1, analisando 2 corridas com 5 equipes e 2 pilotos por equipe. README com link do deploy e GIF. |
+| 1:00 a 2:30 | Arquitetura (README 3.7) mostrando as pastas no IntelliJ: `model` (uma classe por tabela), `repository`, `service`, `controller`. Destaque `CrudController` (base herdada pelos 4 cadastros), `PitStopService` (`@Transactional`), `AnaliseService` e `GlobalExceptionHandler`. Banco acessado com o usuário `pitwall_app`. |
 | 2:30 a 5:00 | Swagger em produção: cadastro → login → Authorize → `GET /api/auth/me` → listagem paginada com filtro. |
 | 5:00 a 7:00 | Erros planejados no Swagger ou Postman: 401 sem token, 403 engenheiro excluindo equipe, 400 dados inválidos, 404 piloto 9999. |
 | 7:00 a 8:30 | Engenharia: `GET /api/corridas/1/analise` (volta ideal, degradação SOFT ≈ 55 ms/volta vs HARD ≈ 10 ms/volta) e pit stop sem pneu → 409 com ROLLBACK. |
-| 8:30 a 9:30 | Qualidade: `npm test` (21 testes) e Run collection no Postman (41 asserções). Variáveis de ambiente, nenhuma senha no repositório. |
+| 8:30 a 9:30 | Qualidade: `./mvnw test` (12 testes JUnit) e Run collection no Postman (41 asserções). `application.yml` só com variáveis de ambiente, nenhuma senha no repositório. |
 | 9:30 a 10:00 | Reflexão: "funciona na minha máquina" vs produção. |
