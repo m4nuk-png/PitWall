@@ -1,7 +1,11 @@
 -- =====================================================================
 -- PitWall · 02_dml.sql
 -- Dados de teste (fictícios para equipes e pilotos; circuitos reais).
--- Todas as tabelas principais recebem pelo menos 5 registros.
+-- Escopo da análise: 2 corridas com 5 equipes e 2 pilotos por equipe.
+--   Corrida 1 · GP de São Paulo (FINALIZADA, telemetria completa)
+--   Corrida 2 · GP da Itália    (EM_ANDAMENTO, até a volta 20)
+-- As corridas 3 a 5 ficam AGENDADAS no calendário, sem telemetria,
+-- para que todas as tabelas principais tenham pelo menos 5 registros.
 -- Execute depois do 01_ddl.sql em um banco recém-criado.
 -- =====================================================================
 BEGIN;
@@ -40,18 +44,18 @@ INSERT INTO composto_pneu (nome, cor, tipo) VALUES
     ('WET',          'Azul',     'CHUVA');
 
 INSERT INTO corrida (circuito_id, nome, temporada, rodada, data_corrida, total_voltas, status) VALUES
-    (1, 'GP de São Paulo PitWall',   2026, 1, '2026-03-08', 71, 'FINALIZADA'),
-    (2, 'GP da Itália PitWall',      2026, 2, '2026-04-05', 53, 'FINALIZADA'),
-    (3, 'GP da Grã-Bretanha PitWall',2026, 3, '2026-05-10', 52, 'FINALIZADA'),
-    (4, 'GP da Bélgica PitWall',     2026, 4, '2026-06-14', 44, 'EM_ANDAMENTO'),
-    (5, 'GP do Japão PitWall',       2026, 5, '2026-07-12', 53, 'AGENDADA');
+    (1, 'GP de São Paulo PitWall',    2026, 1, '2026-03-08', 71, 'FINALIZADA'),
+    (2, 'GP da Itália PitWall',       2026, 2, '2026-04-05', 53, 'EM_ANDAMENTO'),
+    (3, 'GP da Grã-Bretanha PitWall', 2026, 3, '2026-05-10', 52, 'AGENDADA'),
+    (4, 'GP da Bélgica PitWall',      2026, 4, '2026-06-14', 44, 'AGENDADA'),
+    (5, 'GP do Japão PitWall',        2026, 5, '2026-07-12', 53, 'AGENDADA');
 
--- N:N corrida x piloto. Corridas 1 e 2 com o grid completo, 3 e 4 com 6 pilotos.
+-- N:N corrida x piloto: as 2 corridas analisadas com o grid completo (10 pilotos).
 INSERT INTO participacao (corrida_id, piloto_id, posicao_largada)
 SELECT c.id, p.id, row_number() OVER (PARTITION BY c.id ORDER BY (p.id * 7 + c.id * 3) % 11, p.id)
 FROM corrida c
 CROSS JOIN piloto p
-WHERE c.id IN (1, 2) OR (c.id IN (3, 4) AND p.id <= 6);
+WHERE c.id IN (1, 2);
 
 -- Estoque inicial de pneus: 2 jogos de cada slick, 2 intermediários e 1 de chuva.
 INSERT INTO estoque_pneu (corrida_id, piloto_id, composto_id, jogos_disponiveis)
@@ -66,21 +70,21 @@ CROSS JOIN composto_pneu cp;
 --           + degradação * idade do pneu - ganho por consumo de combustível
 -- Estratégia de uma parada: pilotos ímpares largam de SOFT, pares de MEDIUM,
 -- e todos terminam com HARD. A volta de entrada nos boxes recebe +19 s.
--- Corridas 1 e 2 completas; corrida 4 (em andamento) até a volta 20.
+-- Corrida 1 completa (um abandono na volta 38); corrida 2 até a volta 20.
 -- ---------------------------------------------------------------
 WITH base AS (
     SELECT pa.corrida_id, pa.piloto_id, c.total_voltas,
-           CASE pa.corrida_id WHEN 1 THEN 71500 WHEN 2 THEN 81200 ELSE 106800 END AS base_ms,
+           CASE pa.corrida_id WHEN 1 THEN 71500 ELSE 81200 END AS base_ms,
            ((pa.piloto_id * 97) % 10) * 110 AS ritmo_ms,
            CASE WHEN pa.piloto_id % 2 = 1 THEN 1 ELSE 2 END AS composto_inicial,
            CASE WHEN pa.piloto_id % 2 = 1 THEN 18 + (pa.piloto_id % 5) * 2
                 ELSE 27 + (pa.piloto_id % 4) * 2 END AS volta_pit,
-           CASE pa.corrida_id WHEN 4 THEN 20
+           CASE pa.corrida_id WHEN 2 THEN 20
                 ELSE CASE WHEN pa.corrida_id = 1 AND pa.piloto_id = 10 THEN 38 ELSE c.total_voltas END
            END AS ultima_volta
     FROM participacao pa
     JOIN corrida c ON c.id = pa.corrida_id
-    WHERE pa.corrida_id IN (1, 2, 4)
+    WHERE pa.corrida_id IN (1, 2)
 ),
 voltas AS (
     SELECT b.*, n,
@@ -119,9 +123,9 @@ FROM (SELECT DISTINCT corrida_id, piloto_id FROM volta WHERE pit_stop) p
 WHERE e.corrida_id = p.corrida_id AND e.piloto_id = p.piloto_id AND e.composto_id = 3;
 
 -- Cenário para o teste de transação: Ana Lima (piloto 1) já parou na volta 20
--- da corrida 4 e ficou sem jogos de HARD (o outro jogo foi descartado por dano).
+-- da corrida 2 e ficou sem jogos de HARD (o outro jogo foi descartado por dano).
 UPDATE estoque_pneu SET jogos_disponiveis = 0
-WHERE corrida_id = 4 AND piloto_id = 1 AND composto_id = 3;
+WHERE corrida_id = 2 AND piloto_id = 1 AND composto_id = 3;
 
 -- Resultado oficial das corridas com telemetria finalizada.
 UPDATE participacao pa
@@ -137,10 +141,6 @@ FROM (
     GROUP BY v.corrida_id, v.piloto_id, c.total_voltas
 ) r
 WHERE pa.corrida_id = r.corrida_id AND pa.piloto_id = r.piloto_id;
-
--- Corrida 3 finalizada sem telemetria importada (apenas o resultado).
-UPDATE participacao SET posicao_final = posicao_largada, status_final = 'CLASSIFICADO'
-WHERE corrida_id = 3;
 
 COMMIT;
 

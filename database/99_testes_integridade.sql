@@ -45,7 +45,7 @@ ROLLBACK;
 \echo '--- 7. CHECK: setor com tempo negativo ---'
 BEGIN;
 INSERT INTO volta (corrida_id, piloto_id, numero, setor1_ms, setor2_ms, setor3_ms, composto_id)
-VALUES (4, 1, 30, -1, 33000, 19000, 1);
+VALUES (2, 1, 30, -1, 33000, 19000, 1);
 ROLLBACK;
 
 \set ON_ERROR_STOP on

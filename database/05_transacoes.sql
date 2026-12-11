@@ -5,12 +5,12 @@
 -- nenhuma acontece). Rode depois do 02_dml.sql.
 -- =====================================================================
 
-\echo '=== Estado inicial do estoque de HARD (corrida 4) ==='
+\echo '=== Estado inicial do estoque de HARD (corrida 2) ==='
 SELECT p.sigla, e.jogos_disponiveis
 FROM estoque_pneu e
 JOIN piloto p ON p.id = e.piloto_id
 JOIN composto_pneu c ON c.id = e.composto_id
-WHERE e.corrida_id = 4 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
+WHERE e.corrida_id = 2 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
 ORDER BY p.sigla;
 
 -- ---------------------------------------------------------------
@@ -21,11 +21,11 @@ BEGIN TRANSACTION;
 
 UPDATE estoque_pneu
 SET jogos_disponiveis = jogos_disponiveis - 1
-WHERE corrida_id = 4 AND piloto_id = 2
+WHERE corrida_id = 2 AND piloto_id = 2
   AND composto_id = (SELECT id FROM composto_pneu WHERE nome = 'HARD');
 
 UPDATE volta SET pit_stop = true
-WHERE corrida_id = 4 AND piloto_id = 2 AND numero = 20;
+WHERE corrida_id = 2 AND piloto_id = 2 AND numero = 20;
 
 COMMIT;
 \echo '>>> Cenário 1 confirmado (COMMIT).'
@@ -39,11 +39,11 @@ COMMIT;
 BEGIN TRANSACTION;
 
 UPDATE volta SET pit_stop = true
-WHERE corrida_id = 4 AND piloto_id = 1 AND numero = 19;
+WHERE corrida_id = 2 AND piloto_id = 1 AND numero = 19;
 
 UPDATE estoque_pneu
 SET jogos_disponiveis = jogos_disponiveis - 1
-WHERE corrida_id = 4 AND piloto_id = 1
+WHERE corrida_id = 2 AND piloto_id = 1
   AND composto_id = (SELECT id FROM composto_pneu WHERE nome = 'HARD');
 -- ERROR:  new row for relation "estoque_pneu" violates check constraint "ck_estoque_nao_negativo"
 
@@ -55,7 +55,7 @@ ROLLBACK;
 -- Cenário 3 · ROLLBACK manual (dica do enunciado): BEGIN; UPDATE; ROLLBACK;
 -- ---------------------------------------------------------------
 BEGIN;
-UPDATE estoque_pneu SET jogos_disponiveis = 99 WHERE corrida_id = 4 AND piloto_id = 3;
+UPDATE estoque_pneu SET jogos_disponiveis = 99 WHERE corrida_id = 2 AND piloto_id = 3;
 ROLLBACK;
 
 \echo '=== Estado final: COS perdeu 1 jogo; LIM continua igual ==='
@@ -63,15 +63,15 @@ SELECT p.sigla, e.jogos_disponiveis
 FROM estoque_pneu e
 JOIN piloto p ON p.id = e.piloto_id
 JOIN composto_pneu c ON c.id = e.composto_id
-WHERE e.corrida_id = 4 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
+WHERE e.corrida_id = 2 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
 ORDER BY p.sigla;
 
 -- A volta 20 de COS ficou marcada; a volta 19 de LIM continua sem parada.
 SELECT p.sigla, v.numero, v.pit_stop
 FROM volta v JOIN piloto p ON p.id = v.piloto_id
-WHERE v.corrida_id = 4 AND ((v.piloto_id = 2 AND v.numero = 20) OR (v.piloto_id = 1 AND v.numero = 19))
+WHERE v.corrida_id = 2 AND ((v.piloto_id = 2 AND v.numero = 20) OR (v.piloto_id = 1 AND v.numero = 19))
 ORDER BY p.sigla;
 
 -- O UPDATE do cenário 3 foi desfeito: o total de jogos do piloto 3 continua 9.
 SELECT sum(jogos_disponiveis) AS total_jogos_piloto3
-FROM estoque_pneu WHERE corrida_id = 4 AND piloto_id = 3;
+FROM estoque_pneu WHERE corrida_id = 2 AND piloto_id = 3;
