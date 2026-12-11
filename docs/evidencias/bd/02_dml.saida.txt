@@ -1,0 +1,26 @@
+BEGIN
+INSERT 0 5
+INSERT 0 10
+INSERT 0 5
+INSERT 0 5
+INSERT 0 5
+INSERT 0 32
+INSERT 0 160
+INSERT 0 1327
+UPDATE 22
+UPDATE 1
+UPDATE 20
+UPDATE 6
+COMMIT
+    tabela     | count 
+---------------+-------
+ equipe        |     5
+ piloto        |    10
+ circuito      |     5
+ composto_pneu |     5
+ corrida       |     5
+ participacao  |    32
+ estoque_pneu  |   160
+ volta         |  1327
+(8 rows)
+

@@ -1,0 +1,141 @@
+newman
+
+PitWall API
+
+❏ 0. Sistema
+↳ Health check (aquecer a API)
+  GET http://localhost:3000/health [200 OK, 694B, 19ms]
+  ✓  Status 200
+  ✓  Banco UP
+
+❏ 1. Sucesso: cadastro, login e rota protegida
+↳ Cadastro de engenheiro
+  POST http://localhost:3000/api/auth/cadastro [201 Created, 772B, 76ms]
+  ✓  Status 201
+  ✓  Perfil ENGENHEIRO
+
+↳ Login do engenheiro (retorna token)
+  POST http://localhost:3000/api/auth/login [200 OK, 1.01kB, 70ms]
+  ✓  Status 200
+  ✓  Token JWT
+
+↳ Login do admin
+  POST http://localhost:3000/api/auth/login [200 OK, 971B, 68ms]
+  ✓  Status 200
+
+↳ Rota protegida: meu usuário
+  GET http://localhost:3000/api/auth/me [200 OK, 767B, 3ms]
+  ✓  Status 200
+  ✓  E-mail do token
+
+❏ 2. Erros esperados
+↳ 401 - sem token
+  GET http://localhost:3000/api/equipes [401 Unauthorized, 790B, 1ms]
+  ✓  Status 401
+  ✓  Erro no formato padrão
+
+↳ 403 - perfil errado (engenheiro excluindo equipe)
+  DELETE http://localhost:3000/api/equipes/1 [403 Forbidden, 801B, 2ms]
+  ✓  Status 403
+  ✓  Erro no formato padrão
+
+↳ 400 - dados inválidos
+  POST http://localhost:3000/api/pilotos [400 Bad Request, 1.11kB, 3ms]
+  ✓  Status 400
+  ✓  Erro no formato padrão
+  ✓  Lista os campos inválidos
+
+↳ 404 - piloto inexistente
+  GET http://localhost:3000/api/pilotos/9999 [404 Not Found, 780B, 3ms]
+  ✓  Status 404
+  ✓  Erro no formato padrão
+
+↳ 409 - excluir equipe com pilotos (integridade referencial)
+  DELETE http://localhost:3000/api/equipes/1 [409 Conflict, 859B, 3ms]
+  ✓  Status 409
+  ✓  Erro no formato padrão
+
+❏ 3. CRUD, paginação e filtros
+↳ Listar pilotos (página 1, 5 por página)
+  GET http://localhost:3000/api/pilotos?pagina=1&tamanho=5&ordenarPor=numero [200 OK, 1.33kB, 7ms]
+  ✓  Status 200
+  ✓  Paginação
+
+↳ Filtrar pilotos por equipe
+  GET http://localhost:3000/api/pilotos?equipeId=1 [200 OK, 951B, 3ms]
+  ✓  Status 200
+  ✓  Todos da equipe 1
+
+↳ Filtrar corridas finalizadas de 2026
+  GET http://localhost:3000/api/corridas?temporada=2026&status=FINALIZADA [200 OK, 1.16kB, 3ms]
+  ✓  Status 200
+
+↳ Criar equipe (admin)
+  POST http://localhost:3000/api/equipes [201 Created, 788B, 3ms]
+  ✓  Status 201
+
+↳ Buscar equipe criada
+  GET http://localhost:3000/api/equipes/11 [200 OK, 756B, 2ms]
+  ✓  Status 200
+
+↳ Atualizar equipe (admin)
+  PUT http://localhost:3000/api/equipes/11 [200 OK, 762B, 2ms]
+  ✓  Status 200
+  ✓  País atualizado
+
+↳ Excluir equipe (admin)
+  DELETE http://localhost:3000/api/equipes/11 [204 No Content, 528B, 2ms]
+  ✓  Status 204
+
+↳ 404 - equipe excluída
+  GET http://localhost:3000/api/equipes/11 [404 Not Found, 776B, 2ms]
+  ✓  Status 404
+
+❏ 4. Engenharia de performance
+↳ Grid e resultado do GP de São Paulo
+  GET http://localhost:3000/api/corridas/1/participacoes [200 OK, 2.03kB, 3ms]
+  ✓  Status 200
+
+↳ Telemetria: voltas de LIM no GP de São Paulo
+  GET http://localhost:3000/api/corridas/1/voltas?pilotoId=1&tamanho=5 [200 OK, 1.54kB, 3ms]
+  ✓  Status 200
+  ✓  Tempo = soma dos setores
+
+↳ Análise de performance da corrida
+  GET http://localhost:3000/api/corridas/1/analise [200 OK, 6.03kB, 5ms]
+  ✓  Status 200
+  ✓  Volta ideal <= melhor volta
+
+↳ Estoque de pneus de LIM (GP da Bélgica)
+  GET http://localhost:3000/api/corridas/4/pneus?pilotoId=1 [200 OK, 1.13kB, 3ms]
+  ✓  Status 200
+
+↳ 409 - pit stop sem pneu HARD (transação desfeita)
+  POST http://localhost:3000/api/corridas/4/pit-stops [409 Conflict, 805B, 4ms]
+  ✓  Status 409
+  ✓  Erro no formato padrão
+
+↳ Volta 19 de LIM continua sem pit stop (ROLLBACK)
+  GET http://localhost:3000/api/corridas/4/voltas?pilotoId=1&pitStop=true [200 OK, 876B, 3ms]
+  ✓  Status 200
+  ✓  Só a parada da volta 20
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               24 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               24 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                2 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               41 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 596ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 12.9kB (approx)                          │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 12ms [min: 1ms, max: 76ms, s.d.: 22ms] │
+└───────────────────────────────────────────────────────────────┘

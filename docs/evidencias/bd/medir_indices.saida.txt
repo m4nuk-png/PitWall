@@ -1,0 +1,70 @@
+BEGIN
+DROP INDEX
+DROP INDEX
+INSERT 0 192000
+ANALYZE
+=================== ANTES DOS ÍNDICES ===================
+--- Consulta 1: voltas com pneu de chuva extrema (WET) ---
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Seq Scan on volta (actual time=0.390..9.354 rows=960 loops=1)
+   Filter: (composto_id = 5)
+   Rows Removed by Filter: 192367
+ Planning Time: 0.103 ms
+ Execution Time: 9.395 ms
+(5 rows)
+
+--- Consulta 2: ritmo de um piloto com SOFT na temporada ---
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=14.120..18.365 rows=1 loops=1)
+   ->  Gather (actual time=10.679..18.352 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         ->  Partial Aggregate (actual time=5.246..5.247 rows=1 loops=2)
+               ->  Parallel Seq Scan on volta (actual time=0.007..5.035 rows=4014 loops=2)
+                     Filter: ((piloto_id = 3) AND (composto_id = 1))
+                     Rows Removed by Filter: 92650
+ Planning Time: 0.133 ms
+ Execution Time: 18.390 ms
+(10 rows)
+
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+=================== DEPOIS DOS ÍNDICES ===================
+--- Consulta 1: voltas com pneu de chuva extrema (WET) ---
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on volta (actual time=0.048..0.172 rows=960 loops=1)
+   Recheck Cond: (composto_id = 5)
+   Heap Blocks: exact=39
+   ->  Bitmap Index Scan on idx_volta_composto (actual time=0.038..0.038 rows=960 loops=1)
+         Index Cond: (composto_id = 5)
+ Planning Time: 0.183 ms
+ Execution Time: 0.243 ms
+(7 rows)
+
+--- Consulta 2: ritmo de um piloto com SOFT na temporada ---
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=3.170..3.171 rows=1 loops=1)
+   ->  Bitmap Heap Scan on volta (actual time=0.446..2.640 rows=8028 loops=1)
+         Recheck Cond: ((piloto_id = 3) AND (composto_id = 1))
+         Heap Blocks: exact=1792
+         ->  Bitmap Index Scan on idx_volta_piloto_composto (actual time=0.252..0.252 rows=8028 loops=1)
+               Index Cond: ((piloto_id = 3) AND (composto_id = 1))
+ Planning Time: 0.060 ms
+ Execution Time: 3.189 ms
+(8 rows)
+
+--- Custo de espaço dos índices ---
+          indice           | tamanho 
+---------------------------+---------
+ idx_volta_composto        | 1320 kB
+ idx_volta_piloto_composto | 1368 kB
+ pk_volta                  | 4264 kB
+ uq_volta_numero           | 13 MB
+(4 rows)
+
+ROLLBACK

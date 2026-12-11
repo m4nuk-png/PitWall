@@ -1,0 +1,39 @@
+=== Estado inicial do estoque de HARD (corrida 4) ===
+ sigla | jogos_disponiveis 
+-------+-------------------
+ COS   |                 2
+ LIM   |                 0
+(2 rows)
+
+BEGIN
+UPDATE 1
+UPDATE 1
+COMMIT
+>>> Cenário 1 confirmado (COMMIT).
+BEGIN
+UPDATE 1
+psql:database/05_transacoes.sql:47: ERROR:  new row for relation "estoque_pneu" violates check constraint "ck_estoque_nao_negativo"
+DETAIL:  Failing row contains (4, 1, 3, -1).
+ROLLBACK
+>>> Cenário 2 abortado (ROLLBACK).
+BEGIN
+UPDATE 5
+ROLLBACK
+=== Estado final: COS perdeu 1 jogo; LIM continua igual ===
+ sigla | jogos_disponiveis 
+-------+-------------------
+ COS   |                 1
+ LIM   |                 0
+(2 rows)
+
+ sigla | numero | pit_stop 
+-------+--------+----------
+ COS   |     20 | t
+ LIM   |     19 | f
+(2 rows)
+
+ total_jogos_piloto3 
+---------------------
+                   9
+(1 row)
+

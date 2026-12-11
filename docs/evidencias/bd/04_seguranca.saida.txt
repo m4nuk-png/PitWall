@@ -1,0 +1,31 @@
+DO
+DROP ROLE
+DROP ROLE
+DROP ROLE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+REVOKE
+GRANT
+GRANT
+psql:database/04_seguranca.sql:51: NOTICE:  role "pitwall_escrita" has already been granted membership in role "pitwall_leitura" by role "postgres"
+GRANT ROLE
+GRANT
+GRANT
+GRANT ROLE
+GRANT ROLE
+SET
+     usuario      | equipes_visiveis 
+------------------+------------------
+ pitwall_analista |                5
+(1 row)
+
+>>> Tentativa do analista de apagar um registro (deve falhar):
+psql:database/04_seguranca.sql:70: ERROR:  permission denied for table volta
+RESET
+SET
+BEGIN
+DELETE 1
+>>> Admin apagou a volta 1 com sucesso; desfazendo com ROLLBACK.
+ROLLBACK
+RESET
