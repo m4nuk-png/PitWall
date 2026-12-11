@@ -1,0 +1,94 @@
+// PitWall · modelo lógico em DBML (cole em https://dbdiagram.io para editar o diagrama)
+Project PitWall { database_type: 'PostgreSQL' }
+
+Table equipe {
+  id bigint [pk, increment]
+  nome varchar(80) [not null, unique]
+  pais_sede varchar(60) [not null]
+  chefe_equipe varchar(80) [not null]
+  unidade_potencia varchar(60) [not null]
+}
+
+Table piloto {
+  id bigint [pk, increment]
+  equipe_id bigint [not null, ref: > equipe.id]
+  nome varchar(80) [not null]
+  sigla char(3) [not null, unique]
+  numero smallint [not null, unique, note: '1 a 99']
+  nacionalidade varchar(60) [not null]
+  data_nascimento date [not null]
+}
+
+Table circuito {
+  id bigint [pk, increment]
+  nome varchar(80) [not null, unique]
+  pais varchar(60) [not null]
+  cidade varchar(60) [not null]
+  extensao_m integer [not null]
+  numero_curvas smallint [not null]
+}
+
+Table composto_pneu {
+  id smallint [pk, increment]
+  nome varchar(20) [not null, unique]
+  cor varchar(20) [not null]
+  tipo varchar(10) [not null, note: 'SLICK ou CHUVA']
+}
+
+Table corrida {
+  id bigint [pk, increment]
+  circuito_id bigint [not null, ref: > circuito.id]
+  nome varchar(100) [not null]
+  temporada smallint [not null]
+  rodada smallint [not null]
+  data_corrida date [not null]
+  total_voltas smallint [not null]
+  status varchar(15) [not null, default: 'AGENDADA']
+  indexes { (temporada, rodada) [unique] }
+}
+
+Table participacao {
+  corrida_id bigint [ref: > corrida.id]
+  piloto_id bigint [ref: > piloto.id]
+  posicao_largada smallint [not null]
+  posicao_final smallint
+  status_final varchar(12)
+  indexes {
+    (corrida_id, piloto_id) [pk]
+    (corrida_id, posicao_largada) [unique]
+  }
+}
+
+Table estoque_pneu {
+  corrida_id bigint
+  piloto_id bigint
+  composto_id smallint [ref: > composto_pneu.id]
+  jogos_disponiveis smallint [not null, note: 'CHECK >= 0']
+  indexes { (corrida_id, piloto_id, composto_id) [pk] }
+}
+
+Table volta {
+  id bigint [pk, increment]
+  corrida_id bigint [not null]
+  piloto_id bigint [not null]
+  numero smallint [not null]
+  setor1_ms integer [not null]
+  setor2_ms integer [not null]
+  setor3_ms integer [not null]
+  composto_id smallint [not null, ref: > composto_pneu.id]
+  idade_pneu smallint [not null, default: 0]
+  pit_stop boolean [not null, default: false]
+  indexes { (corrida_id, piloto_id, numero) [unique] }
+}
+
+Table usuario {
+  id bigint [pk, increment]
+  nome varchar(80) [not null]
+  email varchar(120) [not null, unique]
+  senha_hash varchar(100) [not null]
+  perfil varchar(12) [not null, default: 'ENGENHEIRO']
+  criado_em timestamptz [not null, default: `now()`]
+}
+
+Ref: estoque_pneu.(corrida_id, piloto_id) > participacao.(corrida_id, piloto_id) [delete: cascade]
+Ref: volta.(corrida_id, piloto_id) > participacao.(corrida_id, piloto_id) [delete: cascade]
