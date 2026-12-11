@@ -1,0 +1,379 @@
+# 🏁 PitWall · API de Engenharia de Performance de F1
+
+> **Deploy:** `https://pitwall-api.onrender.com` · **Swagger:** [`/docs`](https://pitwall-api.onrender.com/docs) · **Health:** [`/health`](https://pitwall-api.onrender.com/health)
+> _(atualize os links acima com a URL gerada pelo Render, se o nome for diferente)_
+
+![Demonstração da API](docs/demo-api.gif)
+
+O PitWall é o "muro dos boxes" digital de uma equipe de Fórmula 1. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera uma **análise de performance** com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
+
+O mesmo repositório atende a três entregas da disciplina:
+
+| Entrega | Onde está |
+| --- | --- |
+| **BD · Semana 15**: MER, modelo lógico, 3FN, PK/FK | [Seção 1](#1-banco-de-dados--semana-15-modelagem-e-normalização) · [`docs/`](docs) · [`database/01_ddl.sql`](database/01_ddl.sql) |
+| **BD · Semana 16**: DDL, DML, índices, segurança e transações | [Seção 2](#2-banco-de-dados--semana-16-implementação-física) · [`database/`](database) |
+| **APIs · Semana 8**: API REST final, testes, evidências e deploy | [Seção 3](#3-api-rest--semana-8-projeto-final) · [`src/`](src) · [`docs/evidencias/`](docs/evidencias) |
+| Roteiro dos pitches (3 e 10 minutos) | [`docs/ROTEIRO_APRESENTACAO.md`](docs/ROTEIRO_APRESENTACAO.md) |
+
+## Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| Banco | PostgreSQL 16 (Docker) |
+| API | Node.js 22 + Express 5 |
+| Validação | Zod (mensagens em português) |
+| Autenticação | JWT (`jsonwebtoken`) + senhas com `bcryptjs` |
+| Documentação | OpenAPI 3 + Swagger UI em `/docs` |
+| Testes | `node:test` + Supertest (21 testes) e coleção Postman/Newman (41 asserções) |
+| Deploy | Render (blueprint em [`render.yaml`](render.yaml)) |
+
+## Estrutura
+
+```
+database/
+  01_ddl.sql                 tabelas, PK, FK, UNIQUE, CHECK e a view vw_volta
+  02_dml.sql                 dados de teste (5+ registros por tabela principal, 1.327 voltas)
+  03_indices.sql             índices para as consultas frequentes
+  04_seguranca.sql           usuários admin / analista / app e demonstração do erro de permissão
+  05_transacoes.sql          pit stop com COMMIT e falha com ROLLBACK
+  99_testes_integridade.sql  violações de FK, PK, UNIQUE e CHECK (bônus da Semana 15)
+  testes/medir_indices.sql   EXPLAIN ANALYZE antes e depois dos índices
+src/
+  app.js, server.js          montagem do Express e inicialização
+  config/                    variáveis de ambiente e idioma da validação
+  db/pool.js                 pool de conexões e helper de transação
+  middlewares/               autenticação JWT, perfis, validação e tratamento global de erros
+  modules/crud/              gerador de CRUD com paginação, ordenação e filtros
+  modules/cadastros.js       equipes, pilotos, circuitos e corridas
+  modules/corridas/          grid, telemetria, pneus, pit stop e análise de performance
+  modules/auth/              cadastro, login e /me
+  docs/openapi.yaml          especificação do Swagger
+tests/api.test.js            testes de integração contra o PostgreSQL
+docs/                        MER, modelo lógico, DBML, coleção Postman e evidências
+api.http                     requisições prontas apontando para o deploy (bônus)
+```
+
+## Como rodar localmente
+
+**Pré-requisitos:** Node.js 20+ e o PostgreSQL rodando no Docker (no meu caso, porta `5433`, banco `projeto final`).
+
+1. **Criar as tabelas e os dados.** Descubra o nome do container com `docker ps` e rode os scripts na ordem:
+
+   ```sh
+   CONTAINER=nome-do-container-postgres
+   for f in 01_ddl 02_dml 03_indices 04_seguranca 05_transacoes; do
+     docker exec -i $CONTAINER psql -U postgres -d "projeto final" -v ON_ERROR_STOP=1 < database/$f.sql
+   done
+   ```
+
+   Os scripts 01, 02 e 03 também podem ser executados pelo DBeaver (Alt+X). O 04 e o 05 usam comandos do `psql` (`\set`, `\echo`), então rode-os pelo terminal como acima. Para usar senhas próprias nos usuários do banco, acrescente `-v senha_admin=... -v senha_analista=... -v senha_app=...` ao executar o 04.
+
+2. **Configurar o ambiente.** Copie `.env.example` para `.env` e preencha. A API conecta com o usuário de aplicação `pitwall_app` (criado no passo 1), nunca com o superusuário `postgres`:
+
+   ```env
+   DATABASE_URL=postgres://pitwall_app:SENHA_DO_APP@127.0.0.1:5433/projeto%20final
+   JWT_SECRET=<gere com: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
+   ADMIN_EMAIL=admin@pitwall.dev
+   ADMIN_PASSWORD=<sua senha de admin>
+   ```
+
+3. **Subir a API.**
+
+   ```sh
+   npm install
+   npm run dev        # http://localhost:3000/docs
+   npm test           # 21 testes de integração
+   ```
+
+   Na primeira inicialização, a API cria o usuário ADMIN com o e-mail e a senha do `.env`.
+
+> Sem o banco do Docker Desktop? `docker compose up -d --build` sobe um PostgreSQL novo e a API já configurada (defina `JWT_SECRET` e `ADMIN_PASSWORD` no `.env`).
+
+---
+
+## 1. Banco de Dados · Semana 15 (modelagem e normalização)
+
+### 1.1 Modelo conceitual (MER)
+
+![MER conceitual](docs/mer_conceitual.png)
+
+| Entidade | Descrição |
+| --- | --- |
+| **Equipe** | Escuderia com sede, chefe e fornecedor de unidade de potência |
+| **Piloto** | Pertence a uma equipe; sigla e número são únicos |
+| **Circuito** | Pista real com extensão e número de curvas |
+| **Corrida** | Etapa de uma temporada, disputada em um circuito |
+| **Participação** | Entidade associativa piloto × corrida (posição de largada e resultado) |
+| **Volta** | Telemetria: três setores, composto, idade do pneu e se houve pit stop |
+| **Composto de pneu** | SOFT, MEDIUM, HARD, INTERMEDIATE e WET |
+| **Usuário** | Quem acessa a API (ADMIN ou ENGENHEIRO) |
+
+| Relacionamento | Cardinalidade |
+| --- | --- |
+| Equipe **possui** Piloto | 1:N |
+| Circuito **sedia** Corrida | 1:N |
+| Piloto **participa** de Corrida | **N:N** → tabela `participacao` |
+| Participação **registra** Volta | 1:N |
+| Composto **é usado** em Volta | 1:N |
+| Participação **recebe estoque** de Composto | **N:N** → tabela `estoque_pneu` |
+
+### 1.2 Modelo lógico
+
+![Modelo lógico](docs/modelo_logico.png)
+
+Fonte editável no [dbdiagram.io](https://dbdiagram.io): [`docs/pitwall.dbml`](docs/pitwall.dbml). DDL completo: [`database/01_ddl.sql`](database/01_ddl.sql).
+
+| Tabela | Chave primária | Chaves estrangeiras |
+| --- | --- | --- |
+| `equipe` | `id` | — |
+| `piloto` | `id` | `equipe_id → equipe` |
+| `circuito` | `id` | — |
+| `composto_pneu` | `id` | — |
+| `corrida` | `id` | `circuito_id → circuito` |
+| `participacao` | **(`corrida_id`, `piloto_id`)** | `corrida_id → corrida`, `piloto_id → piloto` |
+| `estoque_pneu` | **(`corrida_id`, `piloto_id`, `composto_id`)** | `(corrida_id, piloto_id) → participacao`, `composto_id → composto_pneu` |
+| `volta` | `id` | `(corrida_id, piloto_id) → participacao`, `composto_id → composto_pneu` |
+| `usuario` | `id` | — |
+
+Os dois relacionamentos N:N viraram tabelas associativas cuja PK é a junção das FKs. A FK composta de `volta` garante que só existe volta de um piloto que está no grid daquela corrida.
+
+### 1.3 Normalização aplicada
+
+| Forma normal | Como o PitWall atende |
+| --- | --- |
+| **1FN** (valores atômicos) | Os tempos de setor ficam em três colunas (`setor1_ms`, `setor2_ms`, `setor3_ms`), não em uma lista "20100/36100/17100". Cada volta é uma linha, sem grupos repetidos de colunas. |
+| **2FN** (sem dependência parcial) | Em `participacao` (PK `corrida_id + piloto_id`), a posição de largada depende da corrida **e** do piloto. O nome do piloto depende só de `piloto_id`, por isso fica em `piloto`. Em `estoque_pneu`, `jogos_disponiveis` depende dos três campos da PK. |
+| **3FN** (sem dependência transitiva) | A sede da equipe depende da equipe, não do piloto, e fica em `equipe`. A cor e o tipo do pneu dependem do composto e ficam em `composto_pneu`. O **tempo total da volta** não é armazenado: ele é a soma dos setores e é calculado na view `vw_volta` (mesma regra do `Valor_Total` do enunciado). |
+
+### 1.4 Desafio de normalização: a planilha do engenheiro
+
+Antes do banco, a equipe anotava tudo em uma planilha com uma linha por volta:
+
+| Corrida | Piloto | Sigla | Equipe | Sede da equipe | Volta | Setores (ms) | Pneu | Cor do pneu | Tempo total |
+| --- | --- | --- | --- | --- | ---: | --- | --- | --- | ---: |
+| GP de São Paulo | Ana Lima | LIM | Delta Racing | Brasil | 1 | 19350/32890/19260 | SOFT | Vermelho | 71500 |
+| GP de São Paulo | Ana Lima | LIM | Delta Racing | Brasil | 2 | 19310/32870/19300 | SOFT | Vermelho | 71480 |
+| GP de São Paulo | Rafael Costa | COS | Delta Racing | **Brazil** | 1 | 19400/32950/19180 | MEDIUM | Amarelo | 71530 |
+
+Anomalias dessa tabela:
+
+- **Inserção:** não dá para cadastrar um piloto reserva ou um composto novo sem inventar uma volta.
+- **Atualização:** a sede da Delta Racing aparece em centenas de linhas. Na terceira linha ela já está escrita diferente ("Brazil"), e corrigir uma linha só deixa a equipe com duas sedes. Se alguém corrigir um setor e esquecer o total, o tempo fica errado.
+- **Exclusão:** apagar as voltas de um piloto que abandonou na volta 1 apaga também o único registro dele e da equipe.
+
+Aplicando as regras até a 3FN, a planilha virou as tabelas `equipe`, `piloto`, `corrida`, `participacao`, `composto_pneu` e `volta`. Cada fato fica em um único lugar: a sede é corrigida com um `UPDATE` em uma linha de `equipe`, a cor do pneu vive em `composto_pneu` e o tempo total é sempre recalculado pela view `vw_volta` a partir dos setores.
+
+### 1.5 Execução e prova das FKs (tarefa de casa + bônus)
+
+O script [`99_testes_integridade.sql`](database/99_testes_integridade.sql) insere dados válidos em tabelas relacionadas e depois tenta quebrar as regras. Cada teste roda em `BEGIN/ROLLBACK`. Saída completa: [`docs/evidencias/bd/99_testes_integridade.saida.txt`](docs/evidencias/bd/99_testes_integridade.saida.txt).
+
+```text
+--- 2. FK inexistente: piloto em equipe 999 (violação de integridade referencial) ---
+ERROR:  insert or update on table "piloto" violates foreign key constraint "fk_piloto_equipe"
+DETAIL:  Key (equipe_id)=(999) is not present in table "equipe".
+--- 3. PK composta duplicada: mesma participação duas vezes ---
+ERROR:  duplicate key value violates unique constraint "pk_participacao"
+DETAIL:  Key (corrida_id, piloto_id)=(1, 1) already exists.
+--- 5. FK composta: volta de um piloto que não participou da corrida 3 ---
+ERROR:  insert or update on table "volta" violates foreign key constraint "fk_volta_participacao"
+--- 6. FK com RESTRICT: apagar equipe que ainda tem pilotos ---
+ERROR:  update or delete on table "equipe" violates foreign key constraint "fk_piloto_equipe" on table "piloto"
+```
+
+### 1.6 Reflexão
+
+**Por que a normalização até a 3FN é crucial para evitar anomalias de inserção, atualização e exclusão?**
+Porque ela garante que cada fato seja guardado uma única vez, na tabela da entidade a que ele pertence. Sem redundância, não há cópias que possam divergir: corrigir a sede de uma equipe é uma única atualização, cadastrar um piloto não depende de existir uma volta e apagar uma volta não leva junto o cadastro do piloto. Na planilha desnormalizada, cada uma dessas operações deixava o dado inconsistente.
+
+**Qual o papel da PK e da FK na integridade dos dados?**
+A PK identifica cada registro de forma única e impede duplicados (por exemplo, o mesmo piloto inscrito duas vezes na mesma corrida). A FK garante a integridade referencial: o banco recusa uma volta de um piloto que não está no grid ou um piloto de uma equipe inexistente, e impede apagar uma equipe que ainda tem pilotos. Assim, nenhum relacionamento fica "órfão", mesmo que a aplicação tenha um bug.
+
+---
+
+## 2. Banco de Dados · Semana 16 (implementação física)
+
+### 2.1 Ordem de execução
+
+| # | Script | O que faz | Saída |
+| --- | --- | --- | --- |
+| 1 | [`01_ddl.sql`](database/01_ddl.sql) | 9 tabelas + view, com PK, FK, `NOT NULL`, `UNIQUE` e `CHECK` | — |
+| 2 | [`02_dml.sql`](database/02_dml.sql) | 5 equipes, 10 pilotos, 5 circuitos, 5 compostos, 5 corridas, 32 participações, 160 estoques e 1.327 voltas | [saída](docs/evidencias/bd/02_dml.saida.txt) |
+| 3 | [`03_indices.sql`](database/03_indices.sql) | índices simples e compostos | [EXPLAIN](docs/evidencias/bd/medir_indices.saida.txt) |
+| 4 | [`04_seguranca.sql`](database/04_seguranca.sql) | usuários `pitwall_admin`, `pitwall_analista` e `pitwall_app` | [saída](docs/evidencias/bd/04_seguranca.saida.txt) |
+| 5 | [`05_transacoes.sql`](database/05_transacoes.sql) | pit stop com `COMMIT` e falha com `ROLLBACK` | [saída](docs/evidencias/bd/05_transacoes.saida.txt) |
+
+A telemetria do `02_dml.sql` segue um modelo simples de engenharia de pista: tempo base do circuito + ritmo do piloto + efeito do composto + degradação por idade do pneu − ganho pelo consumo de combustível. Equipes e pilotos são fictícios; os circuitos são reais.
+
+### 2.2 Índices
+
+| Índice | Tipo | Consulta atendida |
+| --- | --- | --- |
+| `idx_volta_composto` | simples | voltas por composto (ex.: quem andou de pneu de chuva) |
+| `idx_volta_piloto_composto` | composto | ritmo de um piloto com um composto na temporada |
+| `idx_corrida_temporada_status` | composto | `GET /api/corridas?temporada=2026&status=FINALIZADA` |
+| `idx_piloto_equipe` | simples | filtro `?equipeId=` e JOINs piloto → equipe |
+| `uq_usuario_email` | único (automático) | busca por e-mail no login |
+
+O script [`testes/medir_indices.sql`](database/testes/medir_indices.sql) gera 192 mil voltas sintéticas dentro de uma transação, mede com `EXPLAIN ANALYZE` antes e depois e desfaz tudo no final:
+
+| Consulta | Antes | Depois | Plano |
+| --- | ---: | ---: | --- |
+| Voltas com pneu WET | 9,40 ms | 0,24 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_composto` |
+| Ritmo de um piloto com SOFT | 18,39 ms | 3,19 ms | `Parallel Seq Scan` → `Bitmap Index Scan on idx_volta_piloto_composto` |
+
+Os dois índices ocuparam cerca de 1,3 MB cada nessa carga. Tempos de uma execução local.
+
+### 2.3 Usuários e permissões
+
+| Usuário do SGBD | Permissões | Uso |
+| --- | --- | --- |
+| `pitwall_admin` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | administração dos dados |
+| `pitwall_analista` | somente `SELECT` | relatórios e BI |
+| `pitwall_app` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` (sem DDL) | conexão da API, no lugar do `postgres` |
+
+Demonstração no próprio script ([saída completa](docs/evidencias/bd/04_seguranca.saida.txt)):
+
+```text
+     usuario      | equipes_visiveis
+------------------+------------------
+ pitwall_analista |                5
+>>> Tentativa do analista de apagar um registro (deve falhar):
+ERROR:  permission denied for table volta
+```
+
+### 2.4 Transação crítica: pit stop
+
+Um pit stop precisa **dar baixa em um jogo de pneus** e **marcar a volta como parada**. As duas alterações acontecem juntas ou nenhuma acontece. O `CHECK (jogos_disponiveis >= 0)` funciona como o "saldo insuficiente" do exemplo bancário.
+
+```text
+=== Estado inicial do estoque de HARD (corrida 4) ===
+ COS | 2
+ LIM | 0
+>>> Cenário 1 confirmado (COMMIT).                    -- COS para e coloca HARD
+ERROR:  new row for relation "estoque_pneu" violates check constraint "ck_estoque_nao_negativo"
+>>> Cenário 2 abortado (ROLLBACK).                    -- LIM não tem HARD
+=== Estado final: COS perdeu 1 jogo; LIM continua igual ===
+ COS | 1
+ LIM | 0
+ COS | volta 20 | pit_stop = t
+ LIM | volta 19 | pit_stop = f    -- a marcação da volta também foi desfeita
+```
+
+A API faz a mesma operação em `POST /api/corridas/{id}/pit-stops`, usando `BEGIN`, `SELECT ... FOR UPDATE` (para dois engenheiros não usarem o mesmo jogo ao mesmo tempo), `COMMIT` e `ROLLBACK`.
+
+### 2.5 Reflexão
+
+**Qual é o impacto de criar índices em excesso?**
+Índices aceleram a leitura, mas cada um é uma estrutura extra que o banco precisa manter. Toda inserção de volta atualiza todos os índices da tabela `volta`, então cada índice a mais deixa a gravação da telemetria mais lenta e ocupa disco e memória (na medição, `uq_volta_numero` chegou a 13 MB). Índices que nenhuma consulta usa só trazem custo, e o otimizador ainda perde tempo avaliando-os. Por isso cada índice do PitWall corresponde a uma consulta real da API.
+
+**Por que o princípio do menor privilégio é fundamental?**
+Porque limita o estrago de um erro ou de um ataque. O analista só lê: mesmo que rode um `DELETE` por engano, o banco recusa. A API usa `pitwall_app`, que não pode criar nem apagar tabelas; se alguém conseguir explorar uma falha na aplicação, não ganha os poderes do superusuário `postgres`. É o mesmo raciocínio de não dar a um estagiário a permissão de apagar a tabela de clientes.
+
+---
+
+## 3. API REST · Semana 8 (projeto final)
+
+### 3.1 Endpoints
+
+| Método | Rota | Perfil |
+| --- | --- | --- |
+| `POST` | `/api/auth/cadastro` | público (cria ENGENHEIRO) |
+| `POST` | `/api/auth/login` | público |
+| `GET` | `/api/auth/me` | autenticado |
+| `GET` | `/api/equipes` · `/pilotos` · `/circuitos` · `/corridas` (paginação, ordenação e filtros) | autenticado |
+| `GET` | `/api/{recurso}/{id}` | autenticado |
+| `POST` `PUT` `DELETE` | `/api/{recurso}` e `/api/{recurso}/{id}` | **ADMIN** |
+| `GET` `POST` | `/api/corridas/{id}/participacoes` | leitura: autenticado · escrita: ADMIN |
+| `GET` `POST` | `/api/corridas/{id}/voltas` | leitura: autenticado · escrita: ADMIN ou ENGENHEIRO |
+| `GET` | `/api/corridas/{id}/pneus` | autenticado |
+| `POST` | `/api/corridas/{id}/pit-stops` | ADMIN ou ENGENHEIRO |
+| `GET` | `/api/corridas/{id}/analise` | autenticado |
+| `GET` | `/api/compostos` | autenticado |
+| `GET` | `/health`, `/docs`, `/openapi.json` | público |
+
+**Paginação:** `?pagina=1&tamanho=10&ordenarPor=nome&direcao=asc`. A resposta traz `conteudo`, `pagina`, `tamanho`, `totalElementos` e `totalPaginas`.
+**Filtros:** equipes (`nome`, `paisSede`), pilotos (`equipeId`, `nacionalidade`, `nome`), circuitos (`pais`), corridas (`temporada`, `status`, `circuitoId`), voltas (`pilotoId`, `compostoId`, `pitStop`).
+
+### 3.2 Tratamento global de erros
+
+Todas as falhas passam por um único middleware ([`errorHandler.js`](src/middlewares/errorHandler.js)) e saem no mesmo formato. Erros do PostgreSQL são traduzidos: duplicado → 409, FK inexistente → 400, exclusão com vínculos → 409, `CHECK` → 400.
+
+```json
+{
+  "status": 404,
+  "erro": "Not Found",
+  "mensagem": "Piloto 9999 não encontrado",
+  "caminho": "/api/pilotos/9999",
+  "timestamp": "2026-12-11T18:05:27.969Z"
+}
+```
+
+### 3.3 Segurança
+
+- Nenhuma credencial no código: tudo vem de variáveis de ambiente ([`.env.example`](.env.example)); o `.env` está no `.gitignore`.
+- A API recusa iniciar sem `JWT_SECRET` de pelo menos 32 caracteres.
+- Senhas com bcrypt; o login responde a mesma mensagem para e-mail inexistente e senha errada.
+- O cadastro público só cria ENGENHEIRO. O ADMIN é criado pelas variáveis `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+- Todas as consultas SQL são parametrizadas (`$1`, `$2`...), o que evita SQL injection.
+
+### 3.4 Testes
+
+| Tipo | Arquivo | Resultado |
+| --- | --- | --- |
+| Integração (`npm test`) | [`tests/api.test.js`](tests/api.test.js) | 21 de 21 passando · [saída](docs/evidencias/api/testes-automatizados.txt) |
+| Coleção Postman | [`docs/postman/PitWall.postman_collection.json`](docs/postman/PitWall.postman_collection.json) | 24 requisições, 41 asserções · [execução no Newman](docs/evidencias/api/newman-execucao.txt) |
+| Ambiente do deploy | [`docs/postman/PitWall-Render.postman_environment.json`](docs/postman/PitWall-Render.postman_environment.json) | URL base do Render |
+| Arquivo `.http` (bônus) | [`api.http`](api.http) | URL base já aponta para o deploy |
+
+Para rodar a coleção: importe a coleção e o ambiente no Postman, preencha `adminSenha` e use **Run collection**. Pelo terminal: `npx newman run docs/postman/PitWall.postman_collection.json --env-var adminSenha=SUA_SENHA`.
+
+### 3.5 Evidências
+
+| Fluxo | Status | Print |
+| --- | :---: | --- |
+| Swagger | — | [00-swagger.png](docs/evidencias/api/00-swagger.png) |
+| Cadastro | 201 | [01-cadastro-201.png](docs/evidencias/api/01-cadastro-201.png) |
+| Login (token) | 200 | [02-login-200.png](docs/evidencias/api/02-login-200.png) |
+| Rota protegida | 200 | [03-rota-protegida-200.png](docs/evidencias/api/03-rota-protegida-200.png) |
+| Sem token | 401 | [04-sem-token-401.png](docs/evidencias/api/04-sem-token-401.png) |
+| Perfil errado | 403 | [05-perfil-errado-403.png](docs/evidencias/api/05-perfil-errado-403.png) |
+| Dados inválidos | 400 | [06-dados-invalidos-400.png](docs/evidencias/api/06-dados-invalidos-400.png) |
+| Recurso inexistente | 404 | [07-nao-encontrado-404.png](docs/evidencias/api/07-nao-encontrado-404.png) |
+| Paginação e filtro | 200 | [08-paginacao-filtros-200.png](docs/evidencias/api/08-paginacao-filtros-200.png) |
+| Pit stop sem pneu (ROLLBACK) | 409 | [09-pit-stop-sem-pneu-409.png](docs/evidencias/api/09-pit-stop-sem-pneu-409.png) |
+| Análise de performance | 200 | [10-analise-performance-200.png](docs/evidencias/api/10-analise-performance-200.png) |
+
+<p align="center"><img src="docs/evidencias/api/05-perfil-errado-403.png" width="48%"> <img src="docs/evidencias/api/09-pit-stop-sem-pneu-409.png" width="48%"></p>
+
+### 3.6 Deploy no Render
+
+1. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório. O [`render.yaml`](render.yaml) cria a API e um PostgreSQL gratuito.
+2. Na aba **Environment** do serviço `pitwall-api`, preencha `ADMIN_PASSWORD`. O `JWT_SECRET` é gerado pelo próprio Render.
+3. No primeiro start, `npm run db:setup` executa os scripts 01, 02 e 03 no banco vazio e a API cria o ADMIN.
+4. Acesse `https://<seu-servico>.onrender.com/docs`. Se a URL for diferente de `pitwall-api.onrender.com`, atualize o topo deste README, o [`api.http`](api.http) e o ambiente do Postman.
+
+O plano gratuito hiberna após alguns minutos sem uso. Antes da apresentação, abra `/health` para "acordar" a API e o banco.
+
+### 3.7 Arquitetura
+
+```
+Cliente (Swagger, Postman, .http)
+        │  HTTPS + JWT
+        ▼
+Express ── helmet, cors, JSON
+  ├─ autenticar (JWT) ─ autorizar (ADMIN / ENGENHEIRO) ─ validar (Zod)
+  ├─ rotas: auth · cadastros (CRUD genérico) · engenharia (corridas)
+  └─ errorHandler global (formato único de erro)
+        │  pg Pool, SQL parametrizado, transações BEGIN/COMMIT/ROLLBACK
+        ▼
+PostgreSQL (usuário pitwall_app) ── tabelas 3FN, view vw_volta, índices
+```
+
+### 3.8 Reflexão
+
+**Qual a diferença entre "funciona na minha máquina" e "está pronto para produção"?**
+Na máquina do desenvolvedor tudo é previsível: o banco está ao lado, só existe um usuário, as senhas estão no `.env` local e ninguém tenta mandar dados estranhos. Em produção a API está na internet, atrás de um proxy, conectada a um banco que pode estar hibernando, recebendo requisições simultâneas de usuários diferentes e, às vezes, maliciosas. Estar pronto para produção significa que a configuração vem do ambiente e não do código, que entradas inválidas viram erros 400, 401, 403 e 404 previsíveis em vez de um 500, que operações concorrentes (como dois pit stops disputando o último jogo de pneus) são protegidas por transações e travas, e que existe um `/health` para monitorar.
+
+**Por que a tríade Documentação, Testes e Deploy separa um projeto de estudante de um profissional?**
+O Swagger permite que outra pessoa use a API sem ler o código. Os testes automatizados e a coleção do Postman provam que os fluxos funcionam e continuam funcionando depois de cada mudança, inclusive os casos de erro. O deploy mostra que o sistema roda fora do ambiente perfeito do desenvolvedor. Juntos, eles tornam o sistema previsível, verificável e utilizável por terceiros, que é o que uma equipe de engenharia (de software ou de F1) espera de uma ferramenta em que vai confiar no dia da corrida.
