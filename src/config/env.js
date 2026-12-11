@@ -1,11 +1,18 @@
 // Centraliza a leitura das variáveis de ambiente.
 // Nenhuma credencial fica no código: tudo vem do .env (local) ou do painel da nuvem.
-require('dotenv').config({ quiet: true });
+const fs = require('node:fs');
+const path = require('node:path');
+
+const arquivoEnv = path.join(__dirname, '..', '..', '.env');
+require('dotenv').config({ path: arquivoEnv, quiet: true });
 
 function obrigatoria(nome) {
   const valor = process.env[nome];
   if (!valor) {
-    throw new Error(`Variável de ambiente ${nome} não definida. Veja o arquivo .env.example.`);
+    const dica = fs.existsSync(arquivoEnv)
+      ? `Preencha ${nome} no arquivo .env.`
+      : 'O arquivo .env não existe. Crie com "cp .env.example .env" na raiz do projeto e ajuste os valores.';
+    throw new Error(`Variável de ambiente ${nome} não definida. ${dica}`);
   }
   return valor;
 }
