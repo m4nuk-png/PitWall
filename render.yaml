@@ -26,6 +26,8 @@ services:
         value: admin@pitwall.dev
       - key: ADMIN_PASSWORD
         sync: false
+      - key: CORS_ORIGINS   # URL do front-end publicado, se houver
+        sync: false
 
 databases:
   - name: pitwall-db

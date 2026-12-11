@@ -37,5 +37,7 @@ pitwall:
     nome: ${ADMIN_NAME:Administrador PitWall}
     email: ${ADMIN_EMAIL:}
     senha: ${ADMIN_PASSWORD:}
+  # URLs extras do front-end publicado (localhost em qualquer porta já é liberado)
+  cors-origins: ${CORS_ORIGINS:}
   # true apenas na nuvem: cria as tabelas (scripts 01, 02 e 03) se o banco estiver vazio
   db-setup: ${DB_SETUP:false}
