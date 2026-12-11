@@ -1,0 +1,41 @@
+# Configuração da PitWall API.
+# Nenhuma senha fica aqui: os valores vêm do arquivo .env (local) ou das
+# variáveis de ambiente da nuvem. O .env é lido pela linha abaixo.
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME:projeto final}${DB_PARAMS:}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # as tabelas são criadas pelos scripts da pasta database/
+  jackson:
+    default-property-inclusion: always
+
+server:
+  port: ${PORT:8080}
+  error:
+    whitelabel:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /docs
+    persist-authorization: true
+    operations-sorter: method
+  api-docs:
+    path: /openapi.json
+
+pitwall:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiracao-minutos: ${JWT_EXPIRES_MIN:120}
+  admin:
+    nome: ${ADMIN_NAME:Administrador PitWall}
+    email: ${ADMIN_EMAIL:}
+    senha: ${ADMIN_PASSWORD:}
+  # true apenas na nuvem: cria as tabelas (scripts 01, 02 e 03) se o banco estiver vazio
+  db-setup: ${DB_SETUP:false}
