@@ -1,0 +1,87 @@
+### PitWall API · arquivo .http (VS Code REST Client ou JetBrains HTTP Client)
+### Troque @baseUrl para http://localhost:3000 para testar localmente.
+@baseUrl = https://pitwall-api.onrender.com
+@adminEmail = admin@pitwall.dev
+@adminSenha = coloque-a-senha-do-admin
+
+### 0. Aquecimento (o plano gratuito do Render hiberna)
+GET {{baseUrl}}/health
+
+### 1. Cadastro (cria perfil ENGENHEIRO)
+POST {{baseUrl}}/api/auth/cadastro
+Content-Type: application/json
+
+{ "nome": "Professor", "email": "professor@pitwall.dev", "senha": "senhaForte123" }
+
+### 2. Login do engenheiro
+# @name loginEng
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "professor@pitwall.dev", "senha": "senhaForte123" }
+
+### 3. Login do admin
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "senha": "{{adminSenha}}" }
+
+@tokenEng = {{loginEng.response.body.token}}
+@tokenAdmin = {{loginAdmin.response.body.token}}
+
+### 4. Rota protegida (200)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{tokenEng}}
+
+### 5. Sem token (401)
+GET {{baseUrl}}/api/equipes
+
+### 6. Perfil errado: engenheiro excluindo equipe (403)
+DELETE {{baseUrl}}/api/equipes/1
+Authorization: Bearer {{tokenEng}}
+
+### 7. Dados inválidos (400)
+POST {{baseUrl}}/api/pilotos
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nome": "X", "sigla": "abc", "numero": 150 }
+
+### 8. Não encontrado (404)
+GET {{baseUrl}}/api/pilotos/9999
+Authorization: Bearer {{tokenEng}}
+
+### 9. Paginação e filtros
+GET {{baseUrl}}/api/pilotos?pagina=1&tamanho=5&ordenarPor=nome&direcao=asc
+Authorization: Bearer {{tokenEng}}
+
+### 10. Corridas finalizadas de 2026
+GET {{baseUrl}}/api/corridas?temporada=2026&status=FINALIZADA
+Authorization: Bearer {{tokenEng}}
+
+### 11. Telemetria das voltas de LIM no GP de São Paulo
+GET {{baseUrl}}/api/corridas/1/voltas?pilotoId=1&tamanho=10
+Authorization: Bearer {{tokenEng}}
+
+### 12. Análise de performance (melhor volta, volta ideal, degradação)
+GET {{baseUrl}}/api/corridas/1/analise
+Authorization: Bearer {{tokenEng}}
+
+### 13. Estoque de pneus de LIM no GP da Bélgica
+GET {{baseUrl}}/api/corridas/4/pneus?pilotoId=1
+Authorization: Bearer {{tokenEng}}
+
+### 14. Pit stop sem pneu HARD disponível (409 + ROLLBACK)
+POST {{baseUrl}}/api/corridas/4/pit-stops
+Authorization: Bearer {{tokenEng}}
+Content-Type: application/json
+
+{ "pilotoId": 1, "volta": 19, "compostoId": 3 }
+
+### 15. Pit stop válido (201): WHI coloca HARD na volta 15
+POST {{baseUrl}}/api/corridas/4/pit-stops
+Authorization: Bearer {{tokenEng}}
+Content-Type: application/json
+
+{ "pilotoId": 3, "volta": 15, "compostoId": 3 }
