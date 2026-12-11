@@ -1,5 +1,6 @@
 package br.com.pitwall;
 
+import br.com.pitwall.config.ArquivoEnv;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
@@ -28,6 +29,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PitWallApiTest {
+
+    static {
+        ArquivoEnv.carregar(); // mesmo .env usado pela aplicação
+    }
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;

@@ -23,7 +23,8 @@ public class JwtService {
     public JwtService(@Value("${pitwall.jwt.secret}") String segredo,
                       @Value("${pitwall.jwt.expiracao-minutos}") long expiracaoMinutos) {
         if (segredo == null || segredo.length() < 32) {
-            throw new IllegalStateException("JWT_SECRET precisa ter pelo menos 32 caracteres (veja o .env.example)");
+            throw new IllegalStateException("JWT_SECRET ausente ou com menos de 32 caracteres. "
+                    + "Crie o arquivo .env na raiz do projeto com: cp .env.example .env");
         }
         this.chave = Keys.hmacShaKeyFor(segredo.getBytes(StandardCharsets.UTF_8));
         this.expiracaoMinutos = expiracaoMinutos;

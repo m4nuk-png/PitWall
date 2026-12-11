@@ -1,13 +1,13 @@
 # Configuração da PitWall API.
-# Nenhuma senha fica aqui: os valores vêm do arquivo .env (local) ou das
-# variáveis de ambiente da nuvem. O .env é lido pela linha abaixo.
+# Os valores vêm do arquivo .env (lido pela classe ArquivoEnv ao iniciar) ou das
+# variáveis de ambiente da nuvem. Os padrões abaixo apontam para o Docker local
+# (porta 5433, banco "projeto final", usuário pitwall_app com a senha de
+# DEMONSTRAÇÃO do database/04_seguranca.sql). Em produção, tudo é sobrescrito.
 spring:
-  config:
-    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME:projeto final}${DB_PARAMS:}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
+    username: ${DB_USER:pitwall_app}
+    password: ${DB_PASSWORD:app_local_troque}
   jpa:
     open-in-view: false
     hibernate:
@@ -31,7 +31,7 @@ springdoc:
 
 pitwall:
   jwt:
-    secret: ${JWT_SECRET}
+    secret: ${JWT_SECRET:}
     expiracao-minutos: ${JWT_EXPIRES_MIN:120}
   admin:
     nome: ${ADMIN_NAME:Administrador PitWall}
