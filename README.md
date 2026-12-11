@@ -1,20 +1,57 @@
 # 🏁 PitWall · API de Engenharia de Performance de F1
 
-> **Deploy:** `https://pitwall-api.onrender.com` · **Swagger:** [`/docs`](https://pitwall-api.onrender.com/docs) · **Health:** [`/health`](https://pitwall-api.onrender.com/health)
-> _(atualize os links acima com a URL gerada pelo Render, se o nome for diferente)_
+> **Execução local:** API em `http://localhost:8080` · Swagger em `http://localhost:8080/docs` · Health em `http://localhost:8080/health`
+> O projeto roda localmente, sem deploy em nuvem ([por quê](#36-execução-local-sem-deploy)).
 
 ![Demonstração da API](docs/demo-api.gif)
 
 O PitWall é o "muro dos boxes" digital de uma equipe de Fórmula 1. O escopo é enxuto para facilitar a explicação: **2 corridas analisadas (GP de São Paulo e GP da Itália), 5 equipes e 2 pilotos por equipe**. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera uma **análise de performance** com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
 
-O mesmo repositório atende a três entregas da disciplina:
+## Mapa das entregas
 
-| Entrega | Onde está |
+Este repositório atende a **três entregas**. A tabela abaixo liga cada item pedido no enunciado ao lugar onde ele está no projeto.
+
+### 📘 Banco de Dados · Semana 15: Modelagem Conceitual, Lógica e Normalização → [Seção 1](#1-banco-de-dados--semana-15-modelagem-e-normalização)
+
+| Item do enunciado | Onde está |
 | --- | --- |
-| **BD · Semana 15**: MER, modelo lógico, 3FN, PK/FK | [Seção 1](#1-banco-de-dados--semana-15-modelagem-e-normalização) · [`docs/`](docs) · [`database/01_ddl.sql`](database/01_ddl.sql) |
-| **BD · Semana 16**: DDL, DML, índices, segurança e transações | [Seção 2](#2-banco-de-dados--semana-16-implementação-física) · [`database/`](database) |
-| **APIs · Semana 8**: API REST final, testes, evidências e deploy | [Seção 3](#3-api-rest--semana-8-projeto-final) · [`src/main/java`](src/main/java/br/com/pitwall) · [`docs/evidencias/`](docs/evidencias) |
-| Roteiro dos pitches (3 e 10 minutos) | [`docs/ROTEIRO_APRESENTACAO.md`](docs/ROTEIRO_APRESENTACAO.md) |
+| Parte 1: MER com entidades, atributos, relacionamentos e cardinalidades | [`docs/mer_conceitual.png`](docs/mer_conceitual.png) · seção 1.1 |
+| Parte 2: modelo lógico com PK e FK | [`docs/modelo_logico.png`](docs/modelo_logico.png) · [`docs/pitwall.dbml`](docs/pitwall.dbml) · seção 1.2 |
+| Parte 2: normalização 1FN, 2FN e 3FN | seção 1.3 |
+| Parte 2: script DDL com `PRIMARY KEY` e `FOREIGN KEY` | [`database/01_ddl.sql`](database/01_ddl.sql) |
+| Parte 3: DDL executado e `INSERT INTO` em tabelas relacionadas | [`database/02_dml.sql`](database/02_dml.sql) · [`database/99_testes_integridade.sql`](database/99_testes_integridade.sql) (teste 1) |
+| Parte 3 (bônus): erro de FK inexistente e de PK duplicada | [`database/99_testes_integridade.sql`](database/99_testes_integridade.sql) · [saída do PostgreSQL](docs/evidencias/bd/99_testes_integridade.saida.txt) · seção 1.5 |
+| Parte 3: desafio da tabela desnormalizada | seção 1.4 |
+| Parte 4: reflexão sobre normalização, PK e FK | seção 1.6 |
+
+### 📗 Banco de Dados · Semana 16: Implementação Física, Índices, Segurança e Transações → [Seção 2](#2-banco-de-dados--semana-16-implementação-física)
+
+| Item do enunciado | Onde está |
+| --- | --- |
+| Parte 1: DDL com PK, FK, `NOT NULL` e `UNIQUE` | [`database/01_ddl.sql`](database/01_ddl.sql) |
+| Parte 1: DML com no mínimo 5 registros por tabela principal | [`database/02_dml.sql`](database/02_dml.sql) · [contagens](docs/evidencias/bd/02_dml.saida.txt) |
+| Parte 2: pelo menos 2 índices (simples e composto) com `EXPLAIN` antes e depois | [`database/03_indices.sql`](database/03_indices.sql) · [`database/testes/medir_indices.sql`](database/testes/medir_indices.sql) · [planos](docs/evidencias/bd/medir_indices.saida.txt) · seção 2.2 |
+| Parte 2: usuários Admin e Analista, com o Analista recebendo erro ao apagar | [`database/04_seguranca.sql`](database/04_seguranca.sql) · [saída](docs/evidencias/bd/04_seguranca.saida.txt) · seção 2.3 |
+| Parte 3: transação com `BEGIN`/`COMMIT` e teste de falha com `ROLLBACK` | [`database/05_transacoes.sql`](database/05_transacoes.sql) · [saída](docs/evidencias/bd/05_transacoes.saida.txt) · seção 2.4 |
+| Parte 4: reflexão sobre excesso de índices e menor privilégio | seção 2.5 |
+
+### 📙 Desenvolvimento de APIs e Backend · Semana 8: Projeto Final da API REST → [Seção 3](#3-api-rest--semana-8-projeto-final)
+
+| Item do enunciado | Onde está |
+| --- | --- |
+| Parte 1: CRUD básico | [`CrudController`](src/main/java/br/com/pitwall/controller/CrudController.java) e os controllers de Equipe, Piloto, Circuito e Corrida · seção 3.1 |
+| Parte 1: tratamento global de exceções com mensagens padronizadas | [`GlobalExceptionHandler`](src/main/java/br/com/pitwall/exception/GlobalExceptionHandler.java) · seção 3.2 |
+| Parte 1: paginação e filtros | `listar(...)` nos controllers · seção 3.1 |
+| Parte 1: autenticação com JWT | [`security/`](src/main/java/br/com/pitwall/security) · [`SecurityConfig`](src/main/java/br/com/pitwall/config/SecurityConfig.java) · seção 3.3 |
+| Parte 1: nenhuma senha ou chave no repositório | [`application.yml`](src/main/resources/application.yml) só com variáveis · [`.env.example`](.env.example) · seção 3.3 |
+| Parte 2: coleção Postman com sucesso (cadastro, login, rota protegida) e erros (401, 403, 400, 404) | [`docs/postman/PitWall.postman_collection.json`](docs/postman/PitWall.postman_collection.json) · seção 3.4 |
+| Parte 2: evidências (prints e GIF) das requisições | [`docs/evidencias/api/`](docs/evidencias/api) · [`docs/demo-api.gif`](docs/demo-api.gif) · seção 3.5 |
+| Parte 3: Swagger/OpenAPI | `http://localhost:8080/docs` ([`OpenApiConfig`](src/main/java/br/com/pitwall/config/OpenApiConfig.java)) |
+| Parte 3 (bônus): arquivo `.http` pronto para testar | [`api.http`](api.http) |
+| Parte 3: deploy em nuvem | não realizado, a API roda localmente · seção 3.6 |
+| Parte 4: reflexão "funciona na minha máquina" × produção | seção 3.8 |
+
+O roteiro da apresentação oral está em [`docs/ROTEIRO_APRESENTACAO.md`](docs/ROTEIRO_APRESENTACAO.md).
 
 ## Stack
 
@@ -25,7 +62,7 @@ O mesmo repositório atende a três entregas da disciplina:
 | Autenticação | JWT (jjwt) + senhas com BCrypt |
 | Documentação | springdoc-openapi: Swagger UI em `/docs` |
 | Testes | JUnit 5 + MockMvc (12 testes de integração) e coleção Postman/Newman (41 asserções) |
-| Deploy | Render com Docker (blueprint em [`render.yaml`](render.yaml)) |
+| Execução | Local: API na porta 8080 e PostgreSQL no Docker |
 
 ## Estrutura
 
@@ -57,7 +94,7 @@ src/main/java/br/com/pitwall/
 src/main/resources/application.yml   configuração (lê o .env)
 src/test/java/.../PitWallApiTest.java testes de integração
 docs/                         MER, modelo lógico, DBML, coleção Postman, evidências e roteiro do pitch
-api.http                      requisições prontas apontando para o deploy (bônus)
+api.http                      requisições prontas para http://localhost:8080 (bônus)
 ```
 
 ## Como rodar localmente
@@ -97,6 +134,8 @@ api.http                      requisições prontas apontando para o deploy (bô
 ---
 
 ## 1. Banco de Dados · Semana 15 (modelagem e normalização)
+
+> **Entregável:** Banco de Dados · Semana 15. **Arquivos:** [`docs/mer_conceitual.png`](docs/mer_conceitual.png), [`docs/modelo_logico.png`](docs/modelo_logico.png), [`docs/pitwall.dbml`](docs/pitwall.dbml), [`database/01_ddl.sql`](database/01_ddl.sql), [`database/02_dml.sql`](database/02_dml.sql) e [`database/99_testes_integridade.sql`](database/99_testes_integridade.sql).
 
 ### 1.1 Modelo conceitual (MER)
 
@@ -197,6 +236,8 @@ A PK identifica cada registro de forma única e impede duplicados (por exemplo, 
 
 ## 2. Banco de Dados · Semana 16 (implementação física)
 
+> **Entregável:** Banco de Dados · Semana 16. **Arquivos:** os scripts numerados da pasta [`database/`](database), executados na ordem 01 → 05, e as saídas do PostgreSQL em [`docs/evidencias/bd/`](docs/evidencias/bd).
+
 ### 2.1 Ordem de execução
 
 | # | Script | O que faz | Saída |
@@ -278,6 +319,8 @@ Porque limita o estrago de um erro ou de um ataque. O analista só lê: mesmo qu
 
 ## 3. API REST · Semana 8 (projeto final)
 
+> **Entregável:** Desenvolvimento de APIs e Backend · Semana 8. **Arquivos:** código Java em [`src/main/java/br/com/pitwall/`](src/main/java/br/com/pitwall), testes em [`src/test/`](src/test/java/br/com/pitwall), coleção Postman em [`docs/postman/`](docs/postman), arquivo [`api.http`](api.http) e evidências em [`docs/evidencias/api/`](docs/evidencias/api).
+
 ### 3.1 Endpoints
 
 | Método | Rota | Perfil |
@@ -328,10 +371,9 @@ Todas as falhas passam por uma única classe ([`GlobalExceptionHandler`](src/mai
 | --- | --- | --- |
 | Integração (`./mvnw test`) | [`PitWallApiTest.java`](src/test/java/br/com/pitwall/PitWallApiTest.java) | 12 de 12 passando · [saída](docs/evidencias/api/testes-automatizados.txt) |
 | Coleção Postman | [`docs/postman/PitWall.postman_collection.json`](docs/postman/PitWall.postman_collection.json) | 24 requisições, 41 asserções · [execução no Newman](docs/evidencias/api/newman-execucao.txt) |
-| Ambiente do deploy | [`docs/postman/PitWall-Render.postman_environment.json`](docs/postman/PitWall-Render.postman_environment.json) | URL base do Render |
-| Arquivo `.http` (bônus) | [`api.http`](api.http) | URL base já aponta para o deploy |
+| Arquivo `.http` (bônus) | [`api.http`](api.http) | URL base `http://localhost:8080` |
 
-Para rodar a coleção: importe a coleção e o ambiente no Postman, preencha `adminSenha` e use **Run collection**. Pelo terminal: `npx newman run docs/postman/PitWall.postman_collection.json --env-var adminSenha=SUA_SENHA`.
+Para rodar a coleção: importe o arquivo no Postman, preencha a variável `adminSenha` da coleção (a mesma `ADMIN_PASSWORD` do `.env`) e use **Run collection**. A `baseUrl` já é `http://localhost:8080`. Pelo terminal: `npx newman run docs/postman/PitWall.postman_collection.json --env-var adminSenha=SUA_SENHA`.
 
 ### 3.5 Evidências
 
@@ -351,20 +393,23 @@ Para rodar a coleção: importe a coleção e o ambiente no Postman, preencha `a
 
 <p align="center"><img src="docs/evidencias/api/05-perfil-errado-403.png" width="48%"> <img src="docs/evidencias/api/09-pit-stop-sem-pneu-409.png" width="48%"></p>
 
-### 3.6 Deploy no Render
+### 3.6 Execução local (sem deploy)
 
-1. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório. O [`render.yaml`](render.yaml) cria a API (a partir do [`Dockerfile`](Dockerfile)) e um PostgreSQL gratuito.
-2. Na aba **Environment** do serviço `pitwall-api`, preencha `ADMIN_PASSWORD`. O `JWT_SECRET` é gerado pelo próprio Render.
-3. No primeiro start, com `DB_SETUP=true`, a classe `InicializacaoBanco` executa os scripts 01, 02 e 03 no banco vazio e cria o ADMIN. O build Java leva alguns minutos.
-4. Acesse `https://<seu-servico>.onrender.com/docs`. Se a URL for diferente de `pitwall-api.onrender.com`, atualize o topo deste README, o [`api.http`](api.http) e o ambiente do Postman.
+A API **não foi publicada em nuvem**: ela é demonstrada rodando localmente em `http://localhost:8080`, com o Swagger em `http://localhost:8080/docs`, conectada ao PostgreSQL do Docker.
 
-O plano gratuito hiberna após alguns minutos sem uso. Antes da apresentação, abra `/health` para "acordar" a API e o banco.
+Motivos da decisão:
+
+- **Banco sob controle.** O banco já roda no Docker, com os scripts 01 a 05 aplicados e os usuários de menor privilégio (`pitwall_app`, `pitwall_analista`) da Semana 16. Os bancos gratuitos de nuvem hibernam e expiram depois de algumas semanas, o que poderia derrubar a demonstração.
+- **Demonstração previsível.** Rodando local, não há "cold start" de plano gratuito nem dependência da rede da instituição durante a apresentação.
+- **Pronto para publicar.** O [`Dockerfile`](Dockerfile) e o [`docker-compose.yml`](docker-compose.yml) sobem API e banco em contêineres, e toda a configuração vem de variáveis de ambiente. Publicar depois exige só um serviço que rode Docker e as mesmas variáveis do `.env.example`.
+
+Para testar, siga [Como rodar localmente](#como-rodar-localmente) e use o Swagger, a coleção do Postman ou o [`api.http`](api.http), todos apontando para `http://localhost:8080`.
 
 ### 3.7 Arquitetura
 
 ```
-Cliente (Swagger, Postman, .http)
-        │  HTTPS + JWT
+Cliente (Swagger, Postman, .http, front-end)
+        │  HTTP + JWT (localhost:8080)
         ▼
 JwtFilter ──► SecurityConfig (401 sem token) ──► @PreAuthorize (403 perfil errado)
         ▼
@@ -385,4 +430,4 @@ GlobalExceptionHandler transforma qualquer exceção no JSON de erro padronizado
 Na máquina do desenvolvedor tudo é previsível: o banco está ao lado, só existe um usuário, as senhas estão no `.env` local e ninguém tenta mandar dados estranhos. Em produção a API está na internet, atrás de um proxy, conectada a um banco que pode estar hibernando, recebendo requisições simultâneas de usuários diferentes e, às vezes, maliciosas. Estar pronto para produção significa que a configuração vem do ambiente e não do código, que entradas inválidas viram erros 400, 401, 403 e 404 previsíveis em vez de um 500, que operações concorrentes (como dois pit stops disputando o último jogo de pneus) são protegidas por transações e travas, e que existe um `/health` para monitorar.
 
 **Por que a tríade Documentação, Testes e Deploy separa um projeto de estudante de um profissional?**
-O Swagger permite que outra pessoa use a API sem ler o código. Os testes automatizados e a coleção do Postman provam que os fluxos funcionam e continuam funcionando depois de cada mudança, inclusive os casos de erro. O deploy mostra que o sistema roda fora do ambiente perfeito do desenvolvedor. Juntos, eles tornam o sistema previsível, verificável e utilizável por terceiros, que é o que uma equipe de engenharia (de software ou de F1) espera de uma ferramenta em que vai confiar no dia da corrida.
+O Swagger permite que outra pessoa use a API sem ler o código. Os testes automatizados e a coleção do Postman provam que os fluxos funcionam e continuam funcionando depois de cada mudança, inclusive os casos de erro. O deploy mostra que o sistema roda fora do ambiente perfeito do desenvolvedor. Neste projeto a API ficou local, mas foi preparada para isso: configuração só por variáveis de ambiente, Dockerfile e docker-compose, health check e usuário de banco sem privilégios de administrador. Juntos, eles tornam o sistema previsível, verificável e utilizável por terceiros, que é o que uma equipe de engenharia (de software ou de F1) espera de uma ferramenta em que vai confiar no dia da corrida.
