@@ -26,7 +26,7 @@ ROLLBACK
 --- 5. FK composta: volta de um piloto que não participou da corrida 3 ---
 BEGIN
 psql:database/99_testes_integridade.sql:37: ERROR:  insert or update on table "volta" violates foreign key constraint "fk_volta_participacao"
-DETAIL:  Key (corrida_id, piloto_id)=(3, 10) is not present in table "participacao".
+DETAIL:  Key (corrida_id, piloto_id)=(3, 6) is not present in table "participacao".
 ROLLBACK
 --- 6. FK com RESTRICT: apagar equipe que ainda tem pilotos ---
 BEGIN
@@ -36,5 +36,5 @@ ROLLBACK
 --- 7. CHECK: setor com tempo negativo ---
 BEGIN
 psql:database/99_testes_integridade.sql:48: ERROR:  new row for relation "volta" violates check constraint "ck_volta_setores"
-DETAIL:  Failing row contains (880, 2, 1, 30, -1, 33000, 19000, 1, 0, f).
+DETAIL:  Failing row contains (516, 2, 1, 30, -1, 33000, 19000, 1, 0, f).
 ROLLBACK

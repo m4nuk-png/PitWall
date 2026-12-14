@@ -1,25 +1,25 @@
 BEGIN
+INSERT 0 3
+INSERT 0 6
 INSERT 0 5
-INSERT 0 10
 INSERT 0 5
 INSERT 0 5
-INSERT 0 5
-INSERT 0 20
-INSERT 0 100
-INSERT 0 877
-UPDATE 12
+INSERT 0 12
+INSERT 0 60
+INSERT 0 513
+UPDATE 8
 UPDATE 1
-UPDATE 10
+UPDATE 6
 COMMIT
     tabela     | count 
 ---------------+-------
- equipe        |     5
- piloto        |    10
+ equipe        |     3
+ piloto        |     6
  circuito      |     5
  composto_pneu |     5
  corrida       |     5
- participacao  |    20
- estoque_pneu  |   100
- volta         |   877
+ participacao  |    12
+ estoque_pneu  |    60
+ volta         |   513
 (8 rows)
 

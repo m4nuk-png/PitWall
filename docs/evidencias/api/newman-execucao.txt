@@ -4,119 +4,119 @@ PitWall API
 
 ❏ 0. Sistema
 ↳ Health check (aquecer a API)
-  GET http://localhost:8080/health [200 OK, 494B, 28ms]
+  GET http://localhost:8080/health [200 OK, 494B, 20ms]
   ✓  Status 200
   ✓  Banco UP
 
 ❏ 1. Sucesso: cadastro, login e rota protegida
 ↳ Cadastro de engenheiro
-  POST http://localhost:8080/api/auth/cadastro [201 Created, 571B, 103ms]
+  POST http://localhost:8080/api/auth/cadastro [201 Created, 571B, 84ms]
   ✓  Status 201
   ✓  Perfil ENGENHEIRO
 
 ↳ Login do engenheiro (retorna token)
-  POST http://localhost:8080/api/auth/login [200 OK, 832B, 98ms]
+  POST http://localhost:8080/api/auth/login [200 OK, 850B, 81ms]
   ✓  Status 200
   ✓  Token JWT
 
 ↳ Login do admin
-  POST http://localhost:8080/api/auth/login [200 OK, 794B, 100ms]
+  POST http://localhost:8080/api/auth/login [200 OK, 812B, 81ms]
   ✓  Status 200
 
 ↳ Rota protegida: meu usuário
-  GET http://localhost:8080/api/auth/me [200 OK, 563B, 13ms]
+  GET http://localhost:8080/api/auth/me [200 OK, 563B, 7ms]
   ✓  Status 200
   ✓  E-mail do token
 
 ❏ 2. Erros esperados
 ↳ 401 - sem token
-  GET http://localhost:8080/api/equipes [401 Unauthorized, 596B, 4ms]
+  GET http://localhost:8080/api/equipes [401 Unauthorized, 596B, 3ms]
   ✓  Status 401
   ✓  Erro no formato padrão
 
 ↳ 403 - perfil errado (engenheiro excluindo equipe)
-  DELETE http://localhost:8080/api/equipes/1 [403 Forbidden, 600B, 6ms]
+  DELETE http://localhost:8080/api/equipes/1 [403 Forbidden, 600B, 5ms]
   ✓  Status 403
   ✓  Erro no formato padrão
 
 ↳ 400 - dados inválidos
-  POST http://localhost:8080/api/pilotos [400 Bad Request, 856B, 17ms]
+  POST http://localhost:8080/api/pilotos [400 Bad Request, 856B, 15ms]
   ✓  Status 400
   ✓  Erro no formato padrão
   ✓  Lista os campos inválidos
 
 ↳ 404 - piloto inexistente
-  GET http://localhost:8080/api/pilotos/9999 [404 Not Found, 579B, 10ms]
+  GET http://localhost:8080/api/pilotos/9999 [404 Not Found, 579B, 8ms]
   ✓  Status 404
   ✓  Erro no formato padrão
 
 ↳ 409 - excluir equipe com pilotos (integridade referencial)
-  DELETE http://localhost:8080/api/equipes/1 [409 Conflict, 614B, 179ms]
+  DELETE http://localhost:8080/api/equipes/1 [409 Conflict, 614B, 141ms]
   ✓  Status 409
   ✓  Erro no formato padrão
 
 ❏ 3. CRUD, paginação e filtros
 ↳ Listar pilotos (página 1, 5 por página)
-  GET http://localhost:8080/api/pilotos?pagina=1&tamanho=5&ordenarPor=numero [200 OK, 1.13kB, 13ms]
+  GET http://localhost:8080/api/pilotos?pagina=1&tamanho=5&ordenarPor=numero [200 OK, 1.15kB, 19ms]
   ✓  Status 200
   ✓  Paginação
 
 ↳ Filtrar pilotos por equipe
-  GET http://localhost:8080/api/pilotos?equipeId=1 [200 OK, 743B, 10ms]
+  GET http://localhost:8080/api/pilotos?equipeId=1 [200 OK, 764B, 8ms]
   ✓  Status 200
   ✓  Todos da equipe 1
 
 ↳ Filtrar corridas finalizadas de 2026
-  GET http://localhost:8080/api/corridas?temporada=2026&status=FINALIZADA [200 OK, 649B, 16ms]
+  GET http://localhost:8080/api/corridas?temporada=2026&status=FINALIZADA [200 OK, 649B, 8ms]
   ✓  Status 200
 
 ↳ Criar equipe (admin)
-  POST http://localhost:8080/api/equipes [201 Created, 566B, 17ms]
+  POST http://localhost:8080/api/equipes [201 Created, 566B, 15ms]
   ✓  Status 201
 
 ↳ Buscar equipe criada
-  GET http://localhost:8080/api/equipes/7 [200 OK, 548B, 10ms]
+  GET http://localhost:8080/api/equipes/5 [200 OK, 548B, 6ms]
   ✓  Status 200
 
 ↳ Atualizar equipe (admin)
-  PUT http://localhost:8080/api/equipes/7 [200 OK, 554B, 25ms]
+  PUT http://localhost:8080/api/equipes/5 [200 OK, 554B, 16ms]
   ✓  Status 200
   ✓  País atualizado
 
 ↳ Excluir equipe (admin)
-  DELETE http://localhost:8080/api/equipes/7 [204 No Content, 371B, 18ms]
+  DELETE http://localhost:8080/api/equipes/5 [204 No Content, 371B, 8ms]
   ✓  Status 204
 
 ↳ 404 - equipe excluída
-  GET http://localhost:8080/api/equipes/7 [404 Not Found, 573B, 10ms]
+  GET http://localhost:8080/api/equipes/5 [404 Not Found, 573B, 6ms]
   ✓  Status 404
 
 ❏ 4. Engenharia de performance
 ↳ Grid e resultado do GP de São Paulo
-  GET http://localhost:8080/api/corridas/1/participacoes [200 OK, 1.82kB, 9ms]
+  GET http://localhost:8080/api/corridas/1/participacoes [200 OK, 1.24kB, 5ms]
   ✓  Status 200
 
-↳ Telemetria: voltas de LIM no GP de São Paulo
-  GET http://localhost:8080/api/corridas/1/voltas?pilotoId=1&tamanho=5 [200 OK, 1.33kB, 10ms]
+↳ Telemetria: voltas de RUS no GP de São Paulo
+  GET http://localhost:8080/api/corridas/1/voltas?pilotoId=1&tamanho=5 [200 OK, 1.33kB, 6ms]
   ✓  Status 200
   ✓  Tempo = soma dos setores
 
 ↳ Análise de performance da corrida
-  GET http://localhost:8080/api/corridas/1/analise [200 OK, 5.82kB, 12ms]
+  GET http://localhost:8080/api/corridas/1/analise [200 OK, 3.72kB, 8ms]
   ✓  Status 200
   ✓  Volta ideal <= melhor volta
 
-↳ Estoque de pneus de LIM (GP da Itália)
-  GET http://localhost:8080/api/corridas/2/pneus?pilotoId=1 [200 OK, 923B, 10ms]
+↳ Estoque de pneus de RUS (GP da Itália)
+  GET http://localhost:8080/api/corridas/2/pneus?pilotoId=1 [200 OK, 923B, 7ms]
   ✓  Status 200
 
 ↳ 409 - pit stop sem pneu HARD (transação desfeita)
-  POST http://localhost:8080/api/corridas/2/pit-stops [409 Conflict, 604B, 10ms]
+  POST http://localhost:8080/api/corridas/2/pit-stops [409 Conflict, 604B, 8ms]
   ✓  Status 409
   ✓  Erro no formato padrão
 
-↳ Volta 19 de LIM continua sem pit stop (ROLLBACK)
-  GET http://localhost:8080/api/corridas/2/voltas?pilotoId=1&pitStop=true [200 OK, 668B, 8ms]
+↳ Volta 19 de RUS continua sem pit stop (ROLLBACK)
+  GET http://localhost:8080/api/corridas/2/voltas?pilotoId=1&pitStop=true [200 OK, 668B, 6ms]
   ✓  Status 200
   ✓  Só a parada da volta 20
 
@@ -133,9 +133,9 @@ PitWall API
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              assertions │                41 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 1098ms                                     │
+│ total run duration: 866ms                                      │
 ├────────────────────────────────────────────────────────────────┤
-│ total data received: 12.65kB (approx)                          │
+│ total data received: 10.04kB (approx)                          │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 30ms [min: 4ms, max: 179ms, s.d.: 42ms] │
+│ average response time: 23ms [min: 3ms, max: 141ms, s.d.: 34ms] │
 └────────────────────────────────────────────────────────────────┘

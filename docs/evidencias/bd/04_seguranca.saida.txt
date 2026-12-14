@@ -17,7 +17,7 @@ GRANT ROLE
 SET
      usuario      | equipes_visiveis 
 ------------------+------------------
- pitwall_analista |                5
+ pitwall_analista |                3
 (1 row)
 
 >>> Tentativa do analista de apagar um registro (deve falhar):

@@ -1,8 +1,8 @@
 === Estado inicial do estoque de HARD (corrida 2) ===
  sigla | jogos_disponiveis 
 -------+-------------------
- COS   |                 2
- LIM   |                 0
+ ANT   |                 2
+ RUS   |                 0
 (2 rows)
 
 BEGIN
@@ -19,17 +19,17 @@ ROLLBACK
 BEGIN
 UPDATE 5
 ROLLBACK
-=== Estado final: COS perdeu 1 jogo; LIM continua igual ===
+=== Estado final: ANT perdeu 1 jogo; RUS continua igual ===
  sigla | jogos_disponiveis 
 -------+-------------------
- COS   |                 1
- LIM   |                 0
+ ANT   |                 1
+ RUS   |                 0
 (2 rows)
 
  sigla | numero | pit_stop 
 -------+--------+----------
- COS   |     20 | t
- LIM   |     19 | f
+ ANT   |     20 | t
+ RUS   |     19 | f
 (2 rows)
 
  total_jogos_piloto3 
