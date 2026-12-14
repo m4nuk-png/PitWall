@@ -1,11 +1,11 @@
-# 🏁 PitWall · API de Engenharia de Performance de F1
+# 🏁 PitWall · Plataforma de Performance de Pilotos para Construtoras de F1
 
 > **Execução local:** API em `http://localhost:8080` · Swagger em `http://localhost:8080/docs` · Health em `http://localhost:8080/health`
 > O projeto roda localmente, sem deploy em nuvem ([por quê](#36-execução-local-sem-deploy)).
 
 ![Demonstração da API](docs/demo-api.gif)
 
-O PitWall é o "muro dos boxes" digital de uma equipe de Fórmula 1. O escopo é enxuto para facilitar a explicação: **2 corridas analisadas (GP de São Paulo e GP da Itália), 5 equipes e 2 pilotos por equipe**. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera uma **análise de performance** com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
+O PitWall é uma plataforma para **construtoras de Fórmula 1 acompanharem o desempenho dos seus pilotos**, corrida a corrida. O escopo é enxuto para facilitar a explicação: **3 equipes (Mercedes, Haas e Audi), 2 pilotos por equipe e 2 corridas analisadas (GP de São Paulo e GP da Itália)**. A API recebe a **telemetria de cada volta** (tempos dos três setores, composto e idade do pneu), controla o **estoque de pneus** de cada piloto em cada corrida e registra **pit stops** de forma transacional. Com esses dados, ela gera a **análise de performance de cada piloto em cada corrida**, com melhor volta, volta ideal (soma dos melhores setores), consistência (desvio padrão) e **degradação do pneu em ms por volta** (regressão linear tempo × idade do pneu).
 
 ## Mapa das entregas
 
@@ -29,7 +29,7 @@ Este repositório atende a **três entregas**. A tabela abaixo liga cada item pe
 | Item do enunciado | Onde está |
 | --- | --- |
 | Parte 1: DDL com PK, FK, `NOT NULL` e `UNIQUE` | [`database/01_ddl.sql`](database/01_ddl.sql) |
-| Parte 1: DML com no mínimo 5 registros por tabela principal | [`database/02_dml.sql`](database/02_dml.sql) · [contagens](docs/evidencias/bd/02_dml.saida.txt) |
+| Parte 1: DML com no mínimo 5 registros por tabela principal | [`database/02_dml.sql`](database/02_dml.sql) · [contagens](docs/evidencias/bd/02_dml.saida.txt) · seção 2.1 (equipe fica com 3 de propósito) |
 | Parte 2: pelo menos 2 índices (simples e composto) com `EXPLAIN` antes e depois | [`database/03_indices.sql`](database/03_indices.sql) · [`database/testes/medir_indices.sql`](database/testes/medir_indices.sql) · [planos](docs/evidencias/bd/medir_indices.saida.txt) · seção 2.2 |
 | Parte 2: usuários Admin e Analista, com o Analista recebendo erro ao apagar | [`database/04_seguranca.sql`](database/04_seguranca.sql) · [saída](docs/evidencias/bd/04_seguranca.saida.txt) · seção 2.3 |
 | Parte 3: transação com `BEGIN`/`COMMIT` e teste de falha com `ROLLBACK` | [`database/05_transacoes.sql`](database/05_transacoes.sql) · [saída](docs/evidencias/bd/05_transacoes.saida.txt) · seção 2.4 |
@@ -99,7 +99,7 @@ api.http                      requisições prontas para http://localhost:8080 (
 
 ## Como rodar localmente
 
-**Pré-requisitos:** Node.js 20+ e o PostgreSQL rodando no Docker (no meu caso, porta `5433`, banco `projeto final`).
+**Pré-requisitos:** Java 21 e o PostgreSQL rodando no Docker (no meu caso, porta `5433`, banco `projeto final`).
 
 1. **Criar as tabelas e os dados.** Descubra o nome do container com `docker ps` e rode os scripts na ordem:
 
@@ -143,7 +143,7 @@ api.http                      requisições prontas para http://localhost:8080 (
 
 | Entidade | Descrição |
 | --- | --- |
-| **Equipe** | Escuderia com sede, chefe e fornecedor de unidade de potência |
+| **Equipe** | Construtora (Mercedes, Haas, Audi) com sede, chefe e fornecedor de unidade de potência |
 | **Piloto** | Pertence a uma equipe; sigla e número são únicos |
 | **Circuito** | Pista real com extensão e número de curvas |
 | **Corrida** | Etapa de uma temporada, disputada em um circuito |
@@ -195,14 +195,14 @@ Antes do banco, a equipe anotava tudo em uma planilha com uma linha por volta:
 
 | Corrida | Piloto | Sigla | Equipe | Sede da equipe | Volta | Setores (ms) | Pneu | Cor do pneu | Tempo total |
 | --- | --- | --- | --- | --- | ---: | --- | --- | --- | ---: |
-| GP de São Paulo | Ana Lima | LIM | Delta Racing | Brasil | 1 | 19350/32890/19260 | SOFT | Vermelho | 71500 |
-| GP de São Paulo | Ana Lima | LIM | Delta Racing | Brasil | 2 | 19310/32870/19300 | SOFT | Vermelho | 71480 |
-| GP de São Paulo | Rafael Costa | COS | Delta Racing | **Brazil** | 1 | 19400/32950/19180 | MEDIUM | Amarelo | 71530 |
+| GP de São Paulo | George Russell | RUS | Mercedes | Reino Unido | 1 | 19350/32890/19260 | SOFT | Vermelho | 71500 |
+| GP de São Paulo | George Russell | RUS | Mercedes | Reino Unido | 2 | 19310/32870/19300 | SOFT | Vermelho | 71480 |
+| GP de São Paulo | Andrea Kimi Antonelli | ANT | Mercedes | **Inglaterra** | 1 | 19400/32950/19180 | MEDIUM | Amarelo | 71530 |
 
 Anomalias dessa tabela:
 
 - **Inserção:** não dá para cadastrar um piloto reserva ou um composto novo sem inventar uma volta.
-- **Atualização:** a sede da Delta Racing aparece em centenas de linhas. Na terceira linha ela já está escrita diferente ("Brazil"), e corrigir uma linha só deixa a equipe com duas sedes. Se alguém corrigir um setor e esquecer o total, o tempo fica errado.
+- **Atualização:** a sede da Mercedes aparece em centenas de linhas. Na terceira linha ela já está escrita diferente ("Inglaterra"), e corrigir uma linha só deixa a equipe com duas sedes. Se alguém corrigir um setor e esquecer o total, o tempo fica errado.
 - **Exclusão:** apagar as voltas de um piloto que abandonou na volta 1 apaga também o único registro dele e da equipe.
 
 Aplicando as regras até a 3FN, a planilha virou as tabelas `equipe`, `piloto`, `corrida`, `participacao`, `composto_pneu` e `volta`. Cada fato fica em um único lugar: a sede é corrigida com um `UPDATE` em uma linha de `equipe`, a cor do pneu vive em `composto_pneu` e o tempo total é sempre recalculado pela view `vw_volta` a partir dos setores.
@@ -243,12 +243,22 @@ A PK identifica cada registro de forma única e impede duplicados (por exemplo, 
 | # | Script | O que faz | Saída |
 | --- | --- | --- | --- |
 | 1 | [`01_ddl.sql`](database/01_ddl.sql) | 9 tabelas + view, com PK, FK, `NOT NULL`, `UNIQUE` e `CHECK` | — |
-| 2 | [`02_dml.sql`](database/02_dml.sql) | 5 equipes com 2 pilotos cada, 5 circuitos, 5 compostos e 5 corridas no calendário. **Só 2 corridas têm dados**: GP de São Paulo (finalizada, 71 voltas) e GP da Itália (em andamento, até a volta 20). São 20 participações, 100 estoques e 877 voltas | [saída](docs/evidencias/bd/02_dml.saida.txt) |
+| 2 | [`02_dml.sql`](database/02_dml.sql) | 3 equipes (Mercedes, Haas e Audi) com 2 pilotos cada, 5 circuitos, 5 compostos e 5 corridas no calendário. **Só 2 corridas são analisadas**: GP de São Paulo (finalizada, 71 voltas) e GP da Itália (em andamento, até a volta 20). São 12 participações, 60 estoques e 513 voltas | [saída](docs/evidencias/bd/02_dml.saida.txt) |
 | 3 | [`03_indices.sql`](database/03_indices.sql) | índices simples e compostos | [EXPLAIN](docs/evidencias/bd/medir_indices.saida.txt) |
 | 4 | [`04_seguranca.sql`](database/04_seguranca.sql) | usuários `pitwall_admin`, `pitwall_analista` e `pitwall_app` | [saída](docs/evidencias/bd/04_seguranca.saida.txt) |
 | 5 | [`05_transacoes.sql`](database/05_transacoes.sql) | pit stop com `COMMIT` e falha com `ROLLBACK` | [saída](docs/evidencias/bd/05_transacoes.saida.txt) |
 
-A telemetria do `02_dml.sql` segue um modelo simples de engenharia de pista: tempo base do circuito + ritmo do piloto + efeito do composto + degradação por idade do pneu − ganho pelo consumo de combustível. Equipes e pilotos são fictícios; os circuitos são reais.
+A telemetria do `02_dml.sql` segue um modelo simples de engenharia de pista: tempo base do circuito + ritmo do piloto + efeito do composto + degradação por idade do pneu − ganho pelo consumo de combustível. Equipes, pilotos e circuitos são reais; **os tempos de volta são simulados** para fins didáticos.
+
+**Sobre o mínimo de 5 registros por tabela principal.** O tema pede exatamente 3 equipes e 2 corridas analisadas, então a regra foi atendida assim:
+
+| Tabela | Registros | Como fica |
+| --- | ---: | --- |
+| `equipe` | 3 | Abaixo de 5 **de propósito**: a plataforma acompanha só as construtoras Mercedes, Haas e Audi. Inventar equipes extras só para bater a contagem mudaria o escopo pedido. O teste 1 do [`99_testes_integridade.sql`](database/99_testes_integridade.sql) mostra que a tabela aceita novos cadastros normalmente. |
+| `piloto` | 6 | 2 por equipe |
+| `circuito` e `corrida` | 5 cada | 2 corridas com telemetria (São Paulo e Itália) e 3 corridas **só no calendário** (AGENDADAS, sem voltas). A análise usa apenas as 2 primeiras. |
+| `composto_pneu` | 5 | SOFT, MEDIUM, HARD, INTERMEDIATE e WET |
+| `participacao`, `estoque_pneu`, `volta` | 12, 60 e 513 | geradas para as 2 corridas analisadas |
 
 ### 2.2 Índices
 
@@ -260,14 +270,14 @@ A telemetria do `02_dml.sql` segue um modelo simples de engenharia de pista: tem
 | `idx_piloto_equipe` | simples | filtro `?equipeId=` e JOINs piloto → equipe |
 | `uq_usuario_email` | único (automático) | busca por e-mail no login |
 
-O script [`testes/medir_indices.sql`](database/testes/medir_indices.sql) gera 120 mil voltas sintéticas dentro de uma transação, mede com `EXPLAIN ANALYZE` antes e depois e desfaz tudo no final:
+O script [`testes/medir_indices.sql`](database/testes/medir_indices.sql) gera 72 mil voltas sintéticas (6 mil por participação) dentro de uma transação, mede com `EXPLAIN ANALYZE` antes e depois e desfaz tudo no final:
 
 | Consulta | Antes | Depois | Plano |
 | --- | ---: | ---: | --- |
-| Voltas com pneu WET | 7,46 ms | 0,20 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_composto` |
-| Ritmo de um piloto com SOFT | 8,19 ms | 2,06 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_piloto_composto` |
+| Voltas com pneu WET | 3,88 ms | 0,15 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_composto` |
+| Ritmo de um piloto com SOFT | 4,37 ms | 1,42 ms | `Seq Scan` → `Bitmap Index Scan on idx_volta_piloto_composto` |
 
-Os dois índices ocuparam cerca de 850 kB cada nessa carga. Tempos de uma execução local.
+Os dois índices ocuparam cerca de 520 kB cada nessa carga. Tempos de uma execução local.
 
 ### 2.3 Usuários e permissões
 
@@ -282,7 +292,7 @@ Demonstração no próprio script ([saída completa](docs/evidencias/bd/04_segur
 ```text
      usuario      | equipes_visiveis
 ------------------+------------------
- pitwall_analista |                5
+ pitwall_analista |                3
 >>> Tentativa do analista de apagar um registro (deve falhar):
 ERROR:  permission denied for table volta
 ```
@@ -293,16 +303,16 @@ Um pit stop precisa **dar baixa em um jogo de pneus** e **marcar a volta como pa
 
 ```text
 === Estado inicial do estoque de HARD (corrida 2, GP da Itália) ===
- COS | 2
- LIM | 0
->>> Cenário 1 confirmado (COMMIT).                    -- COS para e coloca HARD
+ ANT | 2
+ RUS | 0
+>>> Cenário 1 confirmado (COMMIT).                    -- ANT para e coloca HARD
 ERROR:  new row for relation "estoque_pneu" violates check constraint "ck_estoque_nao_negativo"
->>> Cenário 2 abortado (ROLLBACK).                    -- LIM não tem HARD
-=== Estado final: COS perdeu 1 jogo; LIM continua igual ===
- COS | 1
- LIM | 0
- COS | volta 20 | pit_stop = t
- LIM | volta 19 | pit_stop = f    -- a marcação da volta também foi desfeita
+>>> Cenário 2 abortado (ROLLBACK).                    -- RUS não tem HARD
+=== Estado final: ANT perdeu 1 jogo; RUS continua igual ===
+ ANT | 1
+ RUS | 0
+ ANT | volta 20 | pit_stop = t
+ RUS | volta 19 | pit_stop = f    -- a marcação da volta também foi desfeita
 ```
 
 A API faz a mesma operação em `POST /api/corridas/{id}/pit-stops`, na classe [`PitStopService`](src/main/java/br/com/pitwall/service/PitStopService.java): o método tem `@Transactional` (o Spring abre a transação, faz `COMMIT` no fim e `ROLLBACK` em qualquer exceção) e usa `SELECT ... FOR UPDATE` para dois engenheiros não usarem o mesmo jogo ao mesmo tempo.
@@ -310,7 +320,7 @@ A API faz a mesma operação em `POST /api/corridas/{id}/pit-stops`, na classe [
 ### 2.5 Reflexão
 
 **Qual é o impacto de criar índices em excesso?**
-Índices aceleram a leitura, mas cada um é uma estrutura extra que o banco precisa manter. Toda inserção de volta atualiza todos os índices da tabela `volta`, então cada índice a mais deixa a gravação da telemetria mais lenta e ocupa disco e memória (na medição, `uq_volta_numero` chegou a 8 MB). Índices que nenhuma consulta usa só trazem custo, e o otimizador ainda perde tempo avaliando-os. Por isso cada índice do PitWall corresponde a uma consulta real da API.
+Índices aceleram a leitura, mas cada um é uma estrutura extra que o banco precisa manter. Toda inserção de volta atualiza todos os índices da tabela `volta`, então cada índice a mais deixa a gravação da telemetria mais lenta e ocupa disco e memória (na medição, `uq_volta_numero` chegou a 5 MB). Índices que nenhuma consulta usa só trazem custo, e o otimizador ainda perde tempo avaliando-os. Por isso cada índice do PitWall corresponde a uma consulta real da API.
 
 **Por que o princípio do menor privilégio é fundamental?**
 Porque limita o estrago de um erro ou de um ataque. O analista só lê: mesmo que rode um `DELETE` por engano, o banco recusa. A API usa `pitwall_app`, que não pode criar nem apagar tabelas; se alguém conseguir explorar uma falha na aplicação, não ganha os poderes do superusuário `postgres`. É o mesmo raciocínio de não dar a um estagiário a permissão de apagar a tabela de clientes.

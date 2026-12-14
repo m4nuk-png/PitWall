@@ -16,7 +16,7 @@ Antes de começar, suba o banco no Docker e a API (`./mvnw spring-boot:run` ou `
 
 | Tempo | O que mostrar |
 | --- | --- |
-| 0:00 a 1:00 | Contexto: muro dos boxes de F1, analisando 2 corridas com 5 equipes e 2 pilotos por equipe. README com o mapa das entregas e o GIF. |
+| 0:00 a 1:00 | Contexto: plataforma para construtoras de F1 (Mercedes, Haas e Audi, 2 pilotos cada) acompanharem a performance dos pilotos em 2 corridas. README com o mapa das entregas e o GIF. |
 | 1:00 a 2:30 | Arquitetura (README 3.7) mostrando as pastas no IntelliJ: `model` (uma classe por tabela), `repository`, `service`, `controller`. Destaque `CrudController` (base herdada pelos 4 cadastros), `PitStopService` (`@Transactional`), `AnaliseService` e `GlobalExceptionHandler`. Banco acessado com o usuário `pitwall_app`. |
 | 2:30 a 5:00 | Swagger em `localhost:8080/docs`: cadastro → login → Authorize → `GET /api/auth/me` → listagem paginada com filtro. |
 | 5:00 a 7:00 | Erros planejados no Swagger ou Postman: 401 sem token, 403 engenheiro excluindo equipe, 400 dados inválidos, 404 piloto 9999. |
