@@ -1,33 +1,29 @@
 -- =====================================================================
 -- PitWall · 02_dml.sql
--- Dados de teste (fictícios para equipes e pilotos; circuitos reais).
--- Escopo da análise: 2 corridas com 5 equipes e 2 pilotos por equipe.
+-- Dados de teste. Plataforma para construtoras acompanharem o desempenho
+-- dos seus pilotos: 3 equipes (Mercedes, Haas e Audi), 2 pilotos por
+-- equipe e 2 corridas analisadas. Equipes e pilotos são os reais da
+-- temporada; a telemetria das voltas é SIMULADA para fins didáticos.
 --   Corrida 1 · GP de São Paulo (FINALIZADA, telemetria completa)
 --   Corrida 2 · GP da Itália    (EM_ANDAMENTO, até a volta 20)
--- As corridas 3 a 5 ficam AGENDADAS no calendário, sem telemetria,
--- para que todas as tabelas principais tenham pelo menos 5 registros.
+-- As corridas 3 a 5 ficam só no calendário (AGENDADAS, sem telemetria),
+-- para que circuito e corrida cumpram o mínimo de 5 registros.
 -- Execute depois do 01_ddl.sql em um banco recém-criado.
 -- =====================================================================
 BEGIN;
 
 INSERT INTO equipe (nome, pais_sede, chefe_equipe, unidade_potencia) VALUES
-    ('Delta Racing',      'Brasil',        'Helena Duarte',   'Aurora V6'),
-    ('Apex Motorsport',   'Reino Unido',   'Oliver Grant',    'Titan Hybrid'),
-    ('Vortex GP',         'Itália',        'Marco Bellini',   'Aurora V6'),
-    ('Kinetic F1 Team',   'Alemanha',      'Lena Hoffmann',   'Kraft E-Turbo'),
-    ('Ignis Racing',      'Japão',         'Kenji Sato',      'Titan Hybrid');
+    ('Mercedes', 'Reino Unido',    'Toto Wolff',         'Mercedes'),
+    ('Haas',     'Estados Unidos', 'Ayao Komatsu',       'Ferrari'),
+    ('Audi',     'Suíça',          'Jonathan Wheatley',  'Audi');
 
 INSERT INTO piloto (equipe_id, nome, sigla, numero, nacionalidade, data_nascimento) VALUES
-    (1, 'Ana Lima',          'LIM', 12, 'Brasil',       '2001-03-14'),
-    (1, 'Rafael Costa',      'COS', 27, 'Brasil',       '1999-08-02'),
-    (2, 'James Whitmore',    'WHI',  7, 'Reino Unido',  '1998-11-21'),
-    (2, 'Sofia Navarro',     'NAV', 19, 'Espanha',      '2002-05-30'),
-    (3, 'Luca Ferraro',      'FER', 16, 'Itália',       '2000-01-09'),
-    (3, 'Mateo Rojas',       'ROJ', 33, 'Argentina',    '2003-07-17'),
-    (4, 'Max Keller',        'KEL',  5, 'Alemanha',     '1997-04-25'),
-    (4, 'Elise Martin',      'MAR', 44, 'França',       '2001-12-03'),
-    (5, 'Haruto Tanaka',     'TAN', 22, 'Japão',        '2000-09-11'),
-    (5, 'Noah Bennett',      'BEN', 81, 'Austrália',    '1999-02-18');
+    (1, 'George Russell',          'RUS', 63, 'Reino Unido', '1998-02-15'),
+    (1, 'Andrea Kimi Antonelli',   'ANT', 12, 'Itália',      '2006-08-25'),
+    (2, 'Esteban Ocon',            'OCO', 31, 'França',      '1996-09-17'),
+    (2, 'Oliver Bearman',          'BEA', 87, 'Reino Unido', '2005-05-08'),
+    (3, 'Nico Hülkenberg',         'HUL', 27, 'Alemanha',    '1987-08-19'),
+    (3, 'Gabriel Bortoleto',       'BOR',  5, 'Brasil',      '2004-10-14');
 
 INSERT INTO circuito (nome, pais, cidade, extensao_m, numero_curvas) VALUES
     ('Autódromo José Carlos Pace', 'Brasil',      'São Paulo',   4309, 15),
@@ -50,7 +46,7 @@ INSERT INTO corrida (circuito_id, nome, temporada, rodada, data_corrida, total_v
     (4, 'GP da Bélgica PitWall',      2026, 4, '2026-06-14', 44, 'AGENDADA'),
     (5, 'GP do Japão PitWall',        2026, 5, '2026-07-12', 53, 'AGENDADA');
 
--- N:N corrida x piloto: as 2 corridas analisadas com o grid completo (10 pilotos).
+-- N:N corrida x piloto: as 2 corridas analisadas com o grid completo (6 pilotos).
 INSERT INTO participacao (corrida_id, piloto_id, posicao_largada)
 SELECT c.id, p.id, row_number() OVER (PARTITION BY c.id ORDER BY (p.id * 7 + c.id * 3) % 11, p.id)
 FROM corrida c
@@ -80,7 +76,7 @@ WITH base AS (
            CASE WHEN pa.piloto_id % 2 = 1 THEN 18 + (pa.piloto_id % 5) * 2
                 ELSE 27 + (pa.piloto_id % 4) * 2 END AS volta_pit,
            CASE pa.corrida_id WHEN 2 THEN 20
-                ELSE CASE WHEN pa.corrida_id = 1 AND pa.piloto_id = 10 THEN 38 ELSE c.total_voltas END
+                ELSE CASE WHEN pa.corrida_id = 1 AND pa.piloto_id = 6 THEN 38 ELSE c.total_voltas END
            END AS ultima_volta
     FROM participacao pa
     JOIN corrida c ON c.id = pa.corrida_id
@@ -122,7 +118,7 @@ SET jogos_disponiveis = e.jogos_disponiveis - 1
 FROM (SELECT DISTINCT corrida_id, piloto_id FROM volta WHERE pit_stop) p
 WHERE e.corrida_id = p.corrida_id AND e.piloto_id = p.piloto_id AND e.composto_id = 3;
 
--- Cenário para o teste de transação: Ana Lima (piloto 1) já parou na volta 20
+-- Cenário para o teste de transação: George Russell (piloto 1) já parou na volta 20
 -- da corrida 2 e ficou sem jogos de HARD (o outro jogo foi descartado por dano).
 UPDATE estoque_pneu SET jogos_disponiveis = 0
 WHERE corrida_id = 2 AND piloto_id = 1 AND composto_id = 3;

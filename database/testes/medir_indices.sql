@@ -10,7 +10,7 @@ BEGIN;
 DROP INDEX IF EXISTS idx_volta_composto;
 DROP INDEX IF EXISTS idx_volta_piloto_composto;
 
--- 120 mil voltas sintéticas (6.000 por participação), 0,5% com pneu WET.
+-- 72 mil voltas sintéticas (6.000 por participação), 0,5% com pneu WET.
 INSERT INTO volta (corrida_id, piloto_id, numero, setor1_ms, setor2_ms, setor3_ms, composto_id, idade_pneu)
 SELECT pa.corrida_id, pa.piloto_id, 1000 + n,
        20000 + n % 500, 33000 + n % 700, 19000 + n % 300,

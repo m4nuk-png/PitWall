@@ -34,7 +34,7 @@ ROLLBACK;
 \echo '--- 5. FK composta: volta de um piloto que não participou da corrida 3 ---'
 BEGIN;
 INSERT INTO volta (corrida_id, piloto_id, numero, setor1_ms, setor2_ms, setor3_ms, composto_id)
-VALUES (3, 10, 1, 20000, 33000, 19000, 1);
+VALUES (3, 6, 1, 20000, 33000, 19000, 1);
 ROLLBACK;
 
 \echo '--- 6. FK com RESTRICT: apagar equipe que ainda tem pilotos ---'

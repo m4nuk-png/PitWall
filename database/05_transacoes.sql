@@ -14,7 +14,7 @@ WHERE e.corrida_id = 2 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
 ORDER BY p.sigla;
 
 -- ---------------------------------------------------------------
--- Cenário 1 · SUCESSO: Rafael Costa (piloto 2) para na volta 20 e
+-- Cenário 1 · SUCESSO: Andrea Kimi Antonelli (piloto 2) para na volta 20 e
 -- coloca HARD. Ele ainda tem 2 jogos.
 -- ---------------------------------------------------------------
 BEGIN TRANSACTION;
@@ -31,7 +31,7 @@ COMMIT;
 \echo '>>> Cenário 1 confirmado (COMMIT).'
 
 -- ---------------------------------------------------------------
--- Cenário 2 · FALHA: Ana Lima (piloto 1) tenta parar na volta 19 para
+-- Cenário 2 · FALHA: George Russell (piloto 1) tenta parar na volta 19 para
 -- colocar HARD, mas não tem mais jogos. O CHECK ck_estoque_nao_negativo rejeita o UPDATE, a
 -- transação fica abortada e o ROLLBACK desfaz também a marcação da volta.
 -- ---------------------------------------------------------------
@@ -58,7 +58,7 @@ BEGIN;
 UPDATE estoque_pneu SET jogos_disponiveis = 99 WHERE corrida_id = 2 AND piloto_id = 3;
 ROLLBACK;
 
-\echo '=== Estado final: COS perdeu 1 jogo; LIM continua igual ==='
+\echo '=== Estado final: ANT perdeu 1 jogo; RUS continua igual ==='
 SELECT p.sigla, e.jogos_disponiveis
 FROM estoque_pneu e
 JOIN piloto p ON p.id = e.piloto_id
@@ -66,7 +66,7 @@ JOIN composto_pneu c ON c.id = e.composto_id
 WHERE e.corrida_id = 2 AND c.nome = 'HARD' AND e.piloto_id IN (1, 2)
 ORDER BY p.sigla;
 
--- A volta 20 de COS ficou marcada; a volta 19 de LIM continua sem parada.
+-- A volta 20 de ANT ficou marcada; a volta 19 de RUS continua sem parada.
 SELECT p.sigla, v.numero, v.pit_stop
 FROM volta v JOIN piloto p ON p.id = v.piloto_id
 WHERE v.corrida_id = 2 AND ((v.piloto_id = 2 AND v.numero = 20) OR (v.piloto_id = 1 AND v.numero = 19))
