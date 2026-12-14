@@ -132,7 +132,7 @@ class PitWallApiTest {
         JsonNode pagina = corpo(chamar(get("/api/pilotos?pagina=2&tamanho=3&ordenarPor=nome"), tokenEng, null), 200);
         assertEquals(2, pagina.get("pagina").asInt());
         assertEquals(3, pagina.get("conteudo").size());
-        assertEquals(10, pagina.get("totalElementos").asInt());
+        assertEquals(6, pagina.get("totalElementos").asInt());
 
         JsonNode equipe1 = corpo(chamar(get("/api/pilotos?equipeId=1"), tokenEng, null), 200);
         assertEquals(2, equipe1.get("totalElementos").asInt(), "cada equipe tem 2 pilotos");
@@ -173,7 +173,7 @@ class PitWallApiTest {
     @Test @Order(12)
     void analiseDaCorrida() throws Exception {
         JsonNode analise = corpo(chamar(get("/api/corridas/1/analise"), tokenEng, null), 200);
-        assertEquals(10, analise.get("pilotos").size());
+        assertEquals(6, analise.get("pilotos").size());
         for (JsonNode p : analise.get("pilotos")) {
             assertTrue(p.get("voltaIdealMs").asInt() <= p.get("melhorVoltaMs").asInt());
             assertTrue(p.get("ritmoPorComposto").size() >= 1);

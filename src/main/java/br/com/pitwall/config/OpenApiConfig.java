@@ -22,8 +22,9 @@ public class OpenApiConfig {
                         .title("PitWall API")
                         .version("1.0.0")
                         .description("""
-                                API REST de **engenharia de performance de Fórmula 1**. Analisa 2 corridas \
-                                (5 equipes, 2 pilotos por equipe): telemetria por volta, estoque de pneus, \
+                                API REST para **construtoras de Fórmula 1 acompanharem o desempenho dos seus pilotos**. \
+                                Analisa 2 corridas com 3 equipes (Mercedes, Haas e Audi) e 2 pilotos por equipe: \
+                                telemetria por volta, estoque de pneus, \
                                 pit stop transacional e análise de ritmo (melhor volta, volta ideal e degradação).
 
                                 **Como testar:** faça `POST /api/auth/login`, copie o `token` e clique em **Authorize**. \
