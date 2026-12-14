@@ -60,7 +60,7 @@ Authorization: Bearer {{tokenEng}}
 GET {{baseUrl}}/api/corridas?temporada=2026&status=FINALIZADA
 Authorization: Bearer {{tokenEng}}
 
-### 11. Telemetria das voltas de LIM no GP de São Paulo
+### 11. Telemetria das voltas de RUS no GP de São Paulo
 GET {{baseUrl}}/api/corridas/1/voltas?pilotoId=1&tamanho=10
 Authorization: Bearer {{tokenEng}}
 
@@ -68,7 +68,7 @@ Authorization: Bearer {{tokenEng}}
 GET {{baseUrl}}/api/corridas/1/analise
 Authorization: Bearer {{tokenEng}}
 
-### 13. Estoque de pneus de LIM no GP da Itália
+### 13. Estoque de pneus de RUS no GP da Itália
 GET {{baseUrl}}/api/corridas/2/pneus?pilotoId=1
 Authorization: Bearer {{tokenEng}}
 

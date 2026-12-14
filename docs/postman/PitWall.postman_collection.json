@@ -773,7 +773,7 @@
           }
         },
         {
-          "name": "Telemetria: voltas de LIM no GP de São Paulo",
+          "name": "Telemetria: voltas de RUS no GP de São Paulo",
           "event": [
             {
               "listen": "test",
@@ -855,7 +855,7 @@
           }
         },
         {
-          "name": "Estoque de pneus de LIM (GP da Itália)",
+          "name": "Estoque de pneus de RUS (GP da Itália)",
           "event": [
             {
               "listen": "test",
@@ -940,7 +940,7 @@
           }
         },
         {
-          "name": "Volta 19 de LIM continua sem pit stop (ROLLBACK)",
+          "name": "Volta 19 de RUS continua sem pit stop (ROLLBACK)",
           "event": [
             {
               "listen": "test",
