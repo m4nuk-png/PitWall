@@ -16,7 +16,9 @@ spring:
     default-property-inclusion: always
 
 server:
-  port: ${PORT:8080}
+  # Porta fixa 8080. Para trocar, use API_PORT (a variável PORT antiga, da versão
+  # Node, é ignorada de propósito para a API não subir na 3000 por engano).
+  port: ${API_PORT:8080}
   error:
     whitelabel:
       enabled: false
